@@ -1,11 +1,21 @@
 {
-  "app": { "popoverLabel": "Riepilogo utilizzo MEROA" },
-  "common": { "refresh": "Aggiorna", "more": "Altre opzioni" },
-  "status": { "safe": "Sicuro", "safeDescription": "Sicuro. A questo ritmo, sei in linea." },
+  "app": {
+    "popoverLabel": "Riepilogo utilizzo MEROA"
+  },
+  "common": {
+    "refresh": "Aggiorna",
+    "more": "Altre opzioni",
+    "on": "Attivo",
+    "off": "Disattivo"
+  },
+  "status": {
+    "safe": "Sicuro",
+    "safeDescription": "Sicuro. A questo ritmo, sei in linea."
+  },
   "state": {
-    "live": "Live",
+    "live": "Aggiornato",
     "loading": "Caricamento",
-    "available": "Live",
+    "available": "Aggiornato",
     "unavailable": "Non disponibile",
     "error": "Errore",
     "quitFailed": "Impossibile uscire da MEROA. Usa il menu nella barra.",
@@ -20,7 +30,12 @@
     "reset": "Ripristino",
     "resetValue": "3g 14h",
     "updatedNow": "Aggiornato ora",
-    "metricsLabel": "Finestre di utilizzo"
+    "metricsLabel": "Finestre di utilizzo",
+    "now": "Ora",
+    "updatedMinutes": "Aggiornato {minutes} min fa",
+    "dayUnit": "g",
+    "hourUnit": "h",
+    "minuteUnit": "m"
   },
   "menu": {
     "label": "Menu rapido",
@@ -32,34 +47,134 @@
     "quit": "Esci",
     "comingSoon": "In arrivo",
     "trayValue": "Valore nella barra",
-    "tray": { "auto": "Automatico", "fiveHours": "5 ore", "weekly": "Settimanale" }
+    "tray": {
+      "auto": "Automatico",
+      "fiveHours": "5 ore",
+      "weekly": "Settimanale"
+    }
   },
   "updates": {
-    "title": "Aggiornamenti", "automatic": "Controllo settimanale",
+    "title": "Aggiornamenti",
+    "automatic": "Controllo settimanale",
     "schedule": "Una verifica ogni 7 giorni, mentre MEROA è aperta. Nessuna installazione automatica.",
     "manualOnly": "Controllo automatico disattivato. Puoi verificare quando vuoi.",
-    "waiting": "Prima verifica in attesa", "checking": "Verifica in corso…",
-    "available": "Aggiornamento disponibile", "upToDate": "MEROA è aggiornata",
+    "waiting": "Prima verifica in attesa",
+    "checking": "Verifica in corso…",
+    "available": "Aggiornamento disponibile",
+    "upToDate": "MEROA è aggiornata",
     "error": "Verifica non riuscita. Riproveremo più tardi.",
     "cached": "Ultimo controllo non riuscito: questa versione era già stata trovata.",
     "unavailable": "Aggiornamenti disponibili solo nell’app Windows",
-    "installed": "Versione installata:", "lastChecked": "Ultimo controllo:",
-    "checkNow": "Verifica ora", "download": "Aggiorna…", "cooldown": "Per evitare richieste ripetute, attendi un minuto prima di verificare di nuovo.",
-    "confirmTitle": "Vuoi aggiornare alla versione", "confirmDescription": "Apriremo il download ufficiale su GitHub nel browser. Avvia il file scaricato per completare l’installazione guidata di Windows; prima di installare, chiudi MEROA dal menu Esci.",
-    "confirmDownload": "Apri download", "later": "Più tardi",
+    "installed": "Versione installata:",
+    "lastChecked": "Ultimo controllo:",
+    "checkNow": "Verifica ora",
+    "download": "Aggiorna…",
+    "cooldown": "Per evitare richieste ripetute, attendi un minuto prima di verificare di nuovo.",
+    "confirmTitle": "Vuoi aggiornare alla versione",
+    "confirmDescription": "Apriremo il download ufficiale su GitHub nel browser. Avvia il file scaricato per completare l’installazione guidata di Windows; prima di installare, chiudi MEROA dal menu Esci.",
+    "confirmDownload": "Apri download",
+    "later": "Più tardi",
     "downloadError": "Impossibile aprire il download. Riprova."
   },
   "page": {
     "settings": {
-      "title": "Impostazioni", "general": "Generali", "language": "Lingua", "italian": "Italiano", "english": "Inglese",
-      "autostart": "Avvia con Windows", "notConfigured": "Non configurato", "autostartState": { "loading": "Verifica…", "enabled": "Attivo", "disabled": "Disattivo", "error": "Non disponibile" }, "monitoring": "Monitoraggio", "trayValue": "Valore nella barra",
-      "refresh": "Aggiornamento", "everyFiveMinutes": "Ogni 5 minuti", "data": "Dati", "storage": "Archiviazione", "deviceOnly": "Solo dispositivo",
-      "dotColor": "Colore dei punti", "dotColors": { "black": "Nero", "white": "Bianco", "green": "Verde" },
-      "animations": "Animazioni", "reducedMotion": "Movimento ridotto dal sistema: le animazioni sono sospese."
+      "title": "Impostazioni",
+      "general": "Generali",
+      "language": "Lingua",
+      "italian": "Italiano",
+      "english": "Inglese",
+      "autostart": "Avvia con Windows",
+      "notConfigured": "Non configurato",
+      "autostartState": {
+        "loading": "Verifica…",
+        "enabled": "Attivo",
+        "disabled": "Disattivo",
+        "error": "Non disponibile"
+      },
+      "monitoring": "Monitoraggio",
+      "trayValue": "Valore nella barra",
+      "refresh": "Aggiornamento",
+      "everyFiveMinutes": "Ogni 5 minuti",
+      "data": "Dati",
+      "storage": "Archiviazione",
+      "deviceOnly": "Solo dispositivo",
+      "dotColor": "Colore dei punti",
+      "dotColors": {
+        "black": "Nero",
+        "white": "Bianco",
+        "green": "Verde"
+      },
+      "animations": "Animazioni",
+      "reducedMotion": "Movimento ridotto dal sistema: le animazioni sono sospese."
     },
     "about": {
-      "title": "Informazioni", "currentVersion": "Versione corrente", "tagline": "Know what you have.\nProtect what you need.",
-      "localFirst": "Local-first", "noCloud": "Nessun cloud MEROA"
+      "title": "Informazioni",
+      "currentVersion": "Versione corrente",
+      "tagline": "Know what you have.\nProtect what you need.",
+      "localFirst": "Local-first",
+      "noCloud": "Nessun cloud MEROA"
     }
+  },
+  "tray": {
+    "open": "Apri MEROA",
+    "loading": "MEROA — Caricamento quote Codex",
+    "unavailable": "MEROA — Quote Codex non disponibili",
+    "usage": "MEROA\n5 ore: {fiveHours}%\nSettimanale: {weekly}%"
+  },
+  "connection": {
+    "idle": "Puoi verificare il collegamento.",
+    "checking": "Ricerca di Codex e verifica dell’account…",
+    "verifying": "Account riconosciuto. Lettura delle quote aggiornate…",
+    "connected": "Collegamento riuscito. Le quote Codex aggiornate sono disponibili.",
+    "missing": "Codex non è stato trovato su questo computer.",
+    "unsupported": "Questa versione di Codex non supporta il collegamento. Aggiorna Codex e riprova.",
+    "signInRequired": "Accedi con ChatGPT per collegare Codex.",
+    "waiting": "Completa l’accesso nel browser e torna qui. MEROA verificherà automaticamente le quote.",
+    "browserError": "Impossibile aprire il browser. Prova ad aprirlo di nuovo oppure annulla e riprova.",
+    "cancelled": "Accesso annullato. Puoi riprovare quando vuoi.",
+    "noUsage": "Account riconosciuto. Le quote non sono disponibili al momento.",
+    "network": "Impossibile raggiungere Codex. Controlla la connessione Internet e riprova.",
+    "timeout": "La verifica sta impiegando troppo tempo. Riprova.",
+    "invalidResponse": "Codex ha restituito dati che MEROA non riesce a leggere. Aggiorna Codex oppure riprova.",
+    "error": "Impossibile verificare il collegamento. Riprova.",
+    "busy": "È già in corso una verifica di Codex. Riprova tra poco.",
+    "otherAuth": "Codex usa un altro metodo di accesso. Per leggere le quote del piano, MEROA richiede una sessione ChatGPT.",
+    "nativeOnly": "Il collegamento a Codex è disponibile nell’app MEROA per Windows."
+  },
+  "onboarding": {
+    "step": "Passaggio",
+    "title0": "Benvenuto in MEROA",
+    "title1": "Collega ChatGPT",
+    "title2": "Le tue preferenze",
+    "welcome": "Visualizza le quote Codex disponibili e quando si ripristinano, direttamente dall’area di notifica Windows.",
+    "privacy": "Nessun account MEROA. Codex gestisce l’accesso. MEROA non richiede password, chiavi o token.",
+    "connectDescription": "MEROA cerca Codex e riutilizza una sessione ChatGPT già disponibile.",
+    "managedLogin": "Il browser aprirà la pagina ufficiale di accesso. Completa lì le eventuali verifiche dell’account. Codex gestisce e conserva la propria sessione.",
+    "signIn": "Accedi con ChatGPT",
+    "continue": "Continua",
+    "later": "Configura più tardi",
+    "back": "Indietro",
+    "retry": "Ricontrolla",
+    "cancel": "Annulla accesso",
+    "cancelling": "Annullamento…",
+    "reopen": "Riapri browser",
+    "openGuide": "Apri la guida ufficiale Windows",
+    "install1": "Apri la guida ufficiale Windows e scegli il download dell’app desktop.",
+    "install2": "Completa l’installazione ufficiale e apri l’app una volta. Se richiesto, accedi con il tuo account ChatGPT.",
+    "install3": "Torna in MEROA e scegli “Ricontrolla”. Non serve creare un progetto o avviare un’attività.",
+    "installLimitation": "Se Codex non viene trovato dopo l’installazione, puoi usare MEROA e riprovare in seguito. Alcune versioni dell’app Windows non sono ancora compatibili.",
+    "otherAuthHelp": "Apri Codex e controlla il metodo di accesso attivo. Una modifica può coinvolgere anche gli altri client Codex. MEROA non sostituirà automaticamente questa sessione.",
+    "preferencesDescription": "Conferma la lingua e scegli se aprire MEROA quando accedi a Windows.",
+    "trayHelp": "Trovi MEROA vicino all’orologio Windows. Potrebbe essere dietro la freccia delle icone nascoste (^). Fai clic sulla sua icona per vedere le quote.",
+    "laterHelp": "Puoi completare il collegamento da Impostazioni → Collega ChatGPT. Fino ad allora, le quote saranno indicate come non disponibili.",
+    "finish": "Apri MEROA",
+    "saving": "Salvataggio…",
+    "saveError": "Impossibile salvare la preferenza di avvio con Windows. Riprova oppure lascia l’avvio disattivato.",
+    "autostartError": "L’avvio con Windows non è disponibile. Puoi continuare lasciandolo disattivato.",
+    "storageError": "Impossibile salvare la scelta sul dispositivo. È valida per questa sessione; potrebbe essere necessario ripeterla al prossimo avvio.",
+    "connectSettings": "Collega ChatGPT",
+    "connectionSection": "Collegamento ChatGPT",
+    "resume": "Apri configurazione",
+    "resolve": "Configura collegamento"
   }
 }

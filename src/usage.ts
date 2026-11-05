@@ -1,3 +1,5 @@
+import en from "./locales/en.json";
+import it from "./locales/it.json";
 export type WindowKind = "fiveHours" | "weekly";
 
 export interface UsageWindow {
@@ -72,11 +74,12 @@ export function selectedHeroMetric(
   data: CodexUsage | null,
   selection: HeroSelection,
   nowSeconds = Date.now() / 1000,
+  language: "en" | "it" = "en",
 ): HeroMetric {
   if (selection === "fiveHours") return { label: selection, value: data?.fiveHours ? `${data.fiveHours.remainingPercent}%` : null, percentage: data?.fiveHours?.remainingPercent ?? null };
   if (selection === "weekly") return { label: selection, value: data?.weekly ? `${data.weekly.remainingPercent}%` : null, percentage: data?.weekly?.remainingPercent ?? null };
   if (selection === "credits") return { label: selection, value: formatCredits(data?.credits ?? null), percentage: null };
-  return { label: selection, value: formatReset(data?.limitingWindow.resetsAt ?? null, nowSeconds), percentage: null };
+  return { label: selection, value: formatReset(data?.limitingWindow.resetsAt ?? null, nowSeconds, language), percentage: null };
 }
 
 export function readTrayMode(): TrayMode {
@@ -106,21 +109,21 @@ export function relativeUpdatedLabel(
   nowSeconds = Date.now() / 1000,
 ): string {
   const minutes = Math.max(0, Math.floor((nowSeconds - fetchedAt) / 60));
-  if (minutes === 0) return language === "it" ? "Aggiornato ora" : "Updated now";
-  if (language === "it") return `Aggiornato ${minutes} min fa`;
-  return `Updated ${minutes} min ago`;
+  const messages = language === "it" ? it.usage : en.usage;
+  return minutes === 0 ? messages.updatedNow : messages.updatedMinutes.replace("{minutes}", String(minutes));
 }
 
-export function formatReset(resetsAt: number | null, nowSeconds = Date.now() / 1000): string {
+export function formatReset(resetsAt: number | null, nowSeconds = Date.now() / 1000, language: "en" | "it" = "en"): string {
+  const messages = language === "it" ? it.usage : en.usage;
   if (resetsAt === null) return "—";
   const remainingSeconds = Math.max(0, Math.ceil(resetsAt - nowSeconds));
-  if (remainingSeconds === 0) return "Now";
+  if (remainingSeconds === 0) return messages.now;
   const days = Math.floor(remainingSeconds / 86_400);
   const hours = Math.floor((remainingSeconds % 86_400) / 3_600);
   const minutes = Math.max(1, Math.ceil((remainingSeconds % 3_600) / 60));
-  if (days > 0) return `${days}d ${hours}h`;
-  if (hours > 0) return `${hours}h ${minutes}m`;
-  return `${minutes}m`;
+  if (days > 0) return `${days}${messages.dayUnit} ${hours}${messages.hourUnit}`;
+  if (hours > 0) return `${hours}${messages.hourUnit} ${minutes}${messages.minuteUnit}`;
+  return `${minutes}${messages.minuteUnit}`;
 }
 
 export function formatCredits(credits: Credits | null): string {

@@ -1,7 +1,17 @@
 {
-  "app": { "popoverLabel": "MEROA usage overview" },
-  "common": { "refresh": "Refresh", "more": "More options" },
-  "status": { "safe": "Safe", "safeDescription": "Safe. At this pace, you're on track." },
+  "app": {
+    "popoverLabel": "MEROA usage overview"
+  },
+  "common": {
+    "refresh": "Refresh",
+    "more": "More options",
+    "on": "On",
+    "off": "Off"
+  },
+  "status": {
+    "safe": "Safe",
+    "safeDescription": "Safe. At this pace, you're on track."
+  },
   "state": {
     "live": "Live",
     "loading": "Loading",
@@ -20,7 +30,12 @@
     "reset": "Reset",
     "resetValue": "3d 14h",
     "updatedNow": "Updated now",
-    "metricsLabel": "Usage windows"
+    "metricsLabel": "Usage windows",
+    "now": "Now",
+    "updatedMinutes": "Updated {minutes} min ago",
+    "dayUnit": "d",
+    "hourUnit": "h",
+    "minuteUnit": "m"
   },
   "menu": {
     "label": "Quick menu",
@@ -32,34 +47,134 @@
     "quit": "Quit",
     "comingSoon": "Coming soon",
     "trayValue": "Tray value",
-    "tray": { "auto": "Automatic", "fiveHours": "5 hours", "weekly": "Weekly" }
+    "tray": {
+      "auto": "Automatic",
+      "fiveHours": "5 hours",
+      "weekly": "Weekly"
+    }
   },
   "updates": {
-    "title": "Updates", "automatic": "Weekly check",
+    "title": "Updates",
+    "automatic": "Weekly check",
     "schedule": "One check every 7 days while MEROA is running. No automatic installation.",
     "manualOnly": "Automatic checks are off. You can check whenever you want.",
-    "waiting": "First check pending", "checking": "Checking…",
-    "available": "Update available", "upToDate": "MEROA is up to date",
+    "waiting": "First check pending",
+    "checking": "Checking…",
+    "available": "Update available",
+    "upToDate": "MEROA is up to date",
     "error": "Could not check. We will try again later.",
     "cached": "The last check failed: this version was found previously.",
     "unavailable": "Updates are only available in the Windows app",
-    "installed": "Installed version:", "lastChecked": "Last checked:",
-    "checkNow": "Check now", "download": "Update…", "cooldown": "To avoid repeated requests, wait one minute before checking again.",
-    "confirmTitle": "Update to version", "confirmDescription": "The official GitHub download will open in your browser. Run the downloaded file to complete Windows setup; quit MEROA from its Exit menu before installing.",
-    "confirmDownload": "Open download", "later": "Later",
+    "installed": "Installed version:",
+    "lastChecked": "Last checked:",
+    "checkNow": "Check now",
+    "download": "Update…",
+    "cooldown": "To avoid repeated requests, wait one minute before checking again.",
+    "confirmTitle": "Update to version",
+    "confirmDescription": "The official GitHub download will open in your browser. Run the downloaded file to complete Windows setup; quit MEROA from its Exit menu before installing.",
+    "confirmDownload": "Open download",
+    "later": "Later",
     "downloadError": "Could not open the download. Please try again."
   },
   "page": {
     "settings": {
-      "title": "Settings", "general": "General", "language": "Language", "italian": "Italian", "english": "English",
-      "autostart": "Start with Windows", "notConfigured": "Not configured", "autostartState": { "loading": "Checking…", "enabled": "On", "disabled": "Off", "error": "Unavailable" }, "monitoring": "Monitoring", "trayValue": "Tray value",
-      "refresh": "Refresh", "everyFiveMinutes": "Every 5 minutes", "data": "Data", "storage": "Storage", "deviceOnly": "Device only",
-      "dotColor": "Dot color", "dotColors": { "black": "Black", "white": "White", "green": "Green" },
-      "animations": "Animations", "reducedMotion": "System reduced motion is enabled: animations are suspended."
+      "title": "Settings",
+      "general": "General",
+      "language": "Language",
+      "italian": "Italian",
+      "english": "English",
+      "autostart": "Start with Windows",
+      "notConfigured": "Not configured",
+      "autostartState": {
+        "loading": "Checking…",
+        "enabled": "On",
+        "disabled": "Off",
+        "error": "Unavailable"
+      },
+      "monitoring": "Monitoring",
+      "trayValue": "Tray value",
+      "refresh": "Refresh",
+      "everyFiveMinutes": "Every 5 minutes",
+      "data": "Data",
+      "storage": "Storage",
+      "deviceOnly": "Device only",
+      "dotColor": "Dot color",
+      "dotColors": {
+        "black": "Black",
+        "white": "White",
+        "green": "Green"
+      },
+      "animations": "Animations",
+      "reducedMotion": "System reduced motion is enabled: animations are suspended."
     },
     "about": {
-      "title": "About", "currentVersion": "Current version", "tagline": "Know what you have.\nProtect what you need.",
-      "localFirst": "Local-first", "noCloud": "No MEROA cloud"
+      "title": "About",
+      "currentVersion": "Current version",
+      "tagline": "Know what you have.\nProtect what you need.",
+      "localFirst": "Local-first",
+      "noCloud": "No MEROA cloud"
     }
+  },
+  "tray": {
+    "open": "Open MEROA",
+    "loading": "MEROA — Loading Codex usage",
+    "unavailable": "MEROA — Codex usage unavailable",
+    "usage": "MEROA\n5 hours: {fiveHours}%\nWeekly: {weekly}%"
+  },
+  "connection": {
+    "idle": "Ready to check your connection.",
+    "checking": "Looking for Codex and checking your account…",
+    "verifying": "Account recognised. Reading current usage…",
+    "connected": "Connected. Your current Codex usage is available.",
+    "missing": "Codex was not found on this computer.",
+    "unsupported": "This version of Codex does not support the connection. Update Codex and try again.",
+    "signInRequired": "Sign in with ChatGPT to connect Codex.",
+    "waiting": "Complete sign-in in your browser, then return here. MEROA will check automatically.",
+    "browserError": "The browser could not be opened. Try opening it again, or cancel and retry.",
+    "cancelled": "Sign-in cancelled. You can try again whenever you want.",
+    "noUsage": "Account recognised. Usage data is not available at the moment.",
+    "network": "Codex could not be reached. Check your Internet connection and try again.",
+    "timeout": "The check took too long. Please try again.",
+    "invalidResponse": "Codex returned data MEROA could not read. Update Codex or try again.",
+    "error": "The connection could not be checked. Please try again.",
+    "busy": "Codex is already being checked. Please try again shortly.",
+    "otherAuth": "Codex is using a different sign-in method. MEROA needs a ChatGPT session to read plan usage.",
+    "nativeOnly": "Connecting to Codex is available in the Windows MEROA app."
+  },
+  "onboarding": {
+    "step": "Step",
+    "title0": "Welcome to MEROA",
+    "title1": "Connect ChatGPT",
+    "title2": "Make it yours",
+    "welcome": "See your available Codex usage and when your limits reset, right from the Windows notification area.",
+    "privacy": "No MEROA account. Codex manages sign-in. MEROA does not request your passwords, keys or tokens.",
+    "connectDescription": "MEROA checks for Codex and reuses an existing ChatGPT session when one is available.",
+    "managedLogin": "Your browser will open the official sign-in page. Complete any account verification there. Codex manages and stores its own session.",
+    "signIn": "Sign in with ChatGPT",
+    "continue": "Continue",
+    "later": "Set up later",
+    "back": "Back",
+    "retry": "Check again",
+    "cancel": "Cancel sign-in",
+    "cancelling": "Cancelling…",
+    "reopen": "Open browser again",
+    "openGuide": "Open official Windows guide",
+    "install1": "Open the official Windows guide and choose the desktop app download.",
+    "install2": "Complete the official installation, then open the app once. If asked to sign in, use your ChatGPT account.",
+    "install3": "Return to MEROA and choose “Check again”. You do not need to create a project or run a task.",
+    "installLimitation": "If Codex is still not found after installation, you can use MEROA and try again later. Some versions of the Windows app are not yet compatible.",
+    "otherAuthHelp": "Open Codex and review the active sign-in method. A change there can affect other Codex clients. MEROA will not replace that session automatically.",
+    "preferencesDescription": "Choose your language and whether MEROA opens when you sign in to Windows.",
+    "trayHelp": "Find MEROA near the Windows clock. It may be behind the hidden-icons arrow (^). Click its icon to see your usage.",
+    "laterHelp": "You can finish connecting from Settings → Connect ChatGPT. Until then, usage will be shown as unavailable.",
+    "finish": "Open MEROA",
+    "saving": "Saving…",
+    "saveError": "The Windows startup preference could not be saved. Try again, or leave startup off.",
+    "autostartError": "Windows startup is unavailable. You can continue with startup off.",
+    "storageError": "This choice could not be saved on this device. It applies for this session; you may need to choose again next time.",
+    "connectSettings": "Connect ChatGPT",
+    "connectionSection": "ChatGPT connection",
+    "resume": "Open setup",
+    "resolve": "Set up connection"
   }
 }

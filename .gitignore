@@ -11,3 +11,40 @@ src-tauri/gen/schemas/
 .env
 .env.*
 !.env.example
+
+# Separate local landing workspace and unpublished release artifacts.
+/website/
+/release/v0.4.0/
+
+# Credentials and private tool configuration must never be committed.
+.codex/
+.aws/
+.npmrc
+auth.json
+auth.json.*
+credentials.json
+credentials.*.json
+cookies.json
+cookies.txt
+id_rsa
+id_ed25519
+*.key
+*.pem
+*.pfx
+*.p12
+
+# Compiled installers, debug data and temporary local state.
+*.exe
+*.dll
+*.pdb
+*.msi
+*.msix
+*.msixbundle
+*.db-*
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.dmp
+*.tmp
+*.bak
+.cache/

@@ -376,6 +376,18 @@ mod tests {
     }
 
     #[test]
+    fn published_030_can_upgrade_to_040_and_040_does_not_offer_it_again() {
+        let bytes = serde_json::to_vec(&metadata("0.4.0")).unwrap();
+        let offer = parse_release(&bytes, "0.3.0").unwrap().unwrap();
+        assert_eq!(offer.version, "0.4.0");
+        assert_eq!(offer.download_url,
+            "https://github.com/bettomich/meroa/releases/download/v0.4.0/MEROA_0.4.0_x64-setup.exe");
+        assert!(parse_release(&bytes, "0.4.0").unwrap().is_none());
+        assert!(parse_release(&serde_json::to_vec(&metadata("0.3.0")).unwrap(), "0.4.0")
+            .unwrap().is_none());
+    }
+
+    #[test]
     fn versions_compare_numerically_and_only_offer_newer_stable_installers() {
         let parse = |value: serde_json::Value, current| {
             parse_release(&serde_json::to_vec(&value).unwrap(), current)

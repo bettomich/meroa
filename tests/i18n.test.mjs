@@ -23,6 +23,19 @@ test("English and Italian expose identical translation keys", async () => {
   assert.deepEqual(keys(it).sort(), keys(en).sort());
 });
 
+test("the single NSIS installer includes matching IT/EN messages without unresolved product placeholders", async () => {
+  const config = await readJson("src-tauri/tauri.conf.json");
+  const nsis = config.bundle.windows.nsis;
+  assert.deepEqual(nsis.languages, ["English", "Italian"]);
+  assert.equal(nsis.displayLanguageSelector, true);
+  const files = await Promise.all(["English", "Italian"].map((language) =>
+    readFile(new URL(`src-tauri/${nsis.customLanguageFiles[language]}`, root), "utf8")));
+  const messageKeys = (text) => [...text.matchAll(/^LangString (\w+) /gm)].map((match) => match[1]).sort();
+  assert.equal(messageKeys(files[0]).length, 27);
+  assert.deepEqual(messageKeys(files[0]), messageKeys(files[1]));
+  for (const text of files) assert.doesNotMatch(text, /\{\{product_name\}\}|\{product_name\}/);
+});
+
 test("the production UI is wired to the native Codex usage provider", async () => {
   const [app, provider] = await Promise.all([
     readFile(new URL("src/App.tsx", root), "utf8"),
@@ -38,7 +51,7 @@ test("metric cards select the persisted hero metric without a selector bar", asy
     readFile(new URL("src/App.tsx", root), "utf8"),
     readFile(new URL("src/usage.ts", root), "utf8"),
   ]);
-  assert.match(app, /selectedHeroMetric\(data, heroSelection, nowSeconds\)/);
+  assert.match(app, /selectedHeroMetric\(data, heroSelection, nowSeconds, language\)/);
   assert.match(app, /onSelect=\{\(\) => selectHero\("fiveHours"\)\}/);
   assert.match(app, /onSelect=\{\(\) => selectHero\("weekly"\)\}/);
   assert.match(app, /onSelect=\{\(\) => selectHero\("credits"\)\}/);
@@ -64,8 +77,10 @@ test("refresh and freshness use the last valid snapshot without mock data", asyn
 test("the tray renders one selected percentage and retains both quotas in its localized tooltip", async () => {
   const backend = await readFile(new URL("src-tauri/src/lib.rs", root), "utf8");
   assert.match(backend, /render_tray_icon\(value, size\)/);
-  assert.match(backend, /MEROA\\n5 ore: \{five_hours\}%\\nSettimanale: \{weekly\}%/);
-  assert.match(backend, /MEROA\\n5 hours: \{five_hours\}%\\nWeekly: \{weekly\}%/);
+  assert.match(backend, /experience::text\(lang, "tray.usage"\)/);
+  const [en, it] = await Promise.all([readJson("src/locales/en.json"), readJson("src/locales/it.json")]);
+  assert.equal(en.tray.usage, "MEROA\n5 hours: {fiveHours}%\nWeekly: {weekly}%");
+  assert.equal(it.tray.usage, "MEROA\n5 ore: {fiveHours}%\nSettimanale: {weekly}%");
   assert.match(backend, /TrayMode::Auto/);
   assert.match(backend, /TrayMode::FiveHours/);
   assert.match(backend, /TrayMode::Weekly/);
@@ -155,7 +170,8 @@ test("autostart uses the official plugin as the system source of truth", async (
   assert.match(bridge, /await disable\(\)/);
   assert.match(bridge, /AUTOSTART_CHOICE_KEY/);
   assert.match(bridge, /indexedDB\.open\(AUTOSTART_DATABASE, 1\)/);
-  assert.match(bridge, /await writeChoice\("default-applied"\)/);
+  const load = bridge.slice(bridge.indexOf("export async function loadAutostartState"), bridge.indexOf("export async function setAutostartEnabled"));
+  assert.doesNotMatch(load, /enable\(|writeChoice/);
   assert.match(bridge, /await writeChoice\(shouldEnable \? "user-enabled" : "user-disabled"\)/);
   assert.match(bridge, /return readAutostartState\(\)/);
   assert.match(bridge, /\(state === "enabled"\) !== shouldEnable/);

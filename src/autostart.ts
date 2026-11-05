@@ -8,17 +8,6 @@ const AUTOSTART_RECORD = "autostart-choice";
 export type AutostartState = "loading" | "enabled" | "disabled" | "error";
 type AutostartChoice = "default-applied" | "user-enabled" | "user-disabled";
 
-function localChoice(): AutostartChoice | null {
-  try {
-    const choice = localStorage.getItem(AUTOSTART_CHOICE_KEY);
-    return choice === "default-applied" || choice === "user-enabled" || choice === "user-disabled"
-      ? choice
-      : null;
-  } catch {
-    return null;
-  }
-}
-
 function openPreferenceDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(AUTOSTART_DATABASE, 1);
@@ -26,27 +15,6 @@ function openPreferenceDatabase(): Promise<IDBDatabase> {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
-}
-
-async function readChoice(): Promise<AutostartChoice | null> {
-  try {
-    const database = await openPreferenceDatabase();
-    const choice = await new Promise<AutostartChoice | null>((resolve, reject) => {
-      const request = database.transaction(AUTOSTART_STORE, "readonly")
-        .objectStore(AUTOSTART_STORE)
-        .get(AUTOSTART_RECORD);
-      request.onsuccess = () => resolve(
-        request.result === "default-applied" || request.result === "user-enabled" || request.result === "user-disabled"
-          ? request.result
-          : null,
-      );
-      request.onerror = () => reject(request.error);
-    });
-    database.close();
-    return choice ?? localChoice();
-  } catch {
-    return localChoice();
-  }
 }
 
 async function writeChoice(choice: AutostartChoice): Promise<void> {
@@ -75,15 +43,6 @@ export async function readAutostartState(): Promise<AutostartState> {
 }
 
 export async function loadAutostartState(): Promise<AutostartState> {
-  const choice = await readChoice();
-  if (choice === null) {
-    // Persist before enabling: failure to retain the one-time default must never
-    // leave an unrecorded setting that could later be re-applied unexpectedly.
-    await writeChoice("default-applied");
-    if (!(await isEnabled())) {
-      await enable();
-    }
-  }
   return readAutostartState();
 }
 

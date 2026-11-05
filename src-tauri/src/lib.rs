@@ -1,4 +1,6 @@
 mod codex_usage;
+mod connection;
+mod experience;
 mod updates;
 
 use codex_usage::{CodexUsage, FetchError};
@@ -9,7 +11,7 @@ use std::{
         Mutex,
     },
     thread,
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant},
 };
 use tauri::{
     image::Image,
@@ -20,12 +22,18 @@ use tauri::{
 
 const POPOVER_LABEL: &str = "main";
 const AUTO_REFRESH_INTERVAL: Duration = Duration::from_secs(5 * 60);
-const STALE_AFTER: Duration = Duration::from_secs(10 * 60);
 
 #[derive(Clone, Copy, Debug)]
 struct TrayAnchor {
     center_x: f64,
     top_y: f64,
+}
+
+struct NativeMenus {
+    open: MenuItem<tauri::Wry>,
+    refresh: MenuItem<tauri::Wry>,
+    settings: MenuItem<tauri::Wry>,
+    quit: MenuItem<tauri::Wry>,
 }
 
 #[derive(Default)]
@@ -99,7 +107,7 @@ impl Default for UsageStore {
             current: Mutex::new(UsageStatus::Loading),
             refresh_in_progress: AtomicBool::new(false),
             next_refresh_at: Mutex::new(Instant::now()),
-            tray_language: Mutex::new(TrayLanguage::English),
+            tray_language: Mutex::new(TrayLanguage::from_language(experience::system_language())),
             tray_mode: Mutex::new(TrayMode::Auto),
         }
     }
@@ -214,6 +222,25 @@ fn sync_popover_geometry(app: AppHandle, width: f64, height: f64) -> Result<f64,
     let window = app
         .get_webview_window(POPOVER_LABEL)
         .ok_or_else(|| "popover window unavailable".to_string())?;
+    let height = if app
+        .state::<experience::ExperienceStore>()
+        .0
+        .load(Ordering::Acquire)
+    {
+        window
+            .current_monitor()
+            .ok()
+            .flatten()
+            .map(|monitor| {
+                height.min(
+                    (monitor.work_area().size.height as f64 / monitor.scale_factor() - 32.0)
+                        .max(300.0),
+                )
+            })
+            .unwrap_or(height)
+    } else {
+        height
+    };
     window
         .set_size(LogicalSize::new(width.round(), height.round()))
         .map_err(|error| error.to_string())?;
@@ -228,7 +255,7 @@ fn get_usage_state(app: AppHandle) -> UsageStatus {
         .lock()
         .map(|state| state.clone())
         .unwrap_or_else(|_| UsageStatus::Error {
-            message: "MEROA usage state is unavailable.".into(),
+            message: "connection.error".into(),
         })
 }
 
@@ -237,9 +264,9 @@ async fn refresh_usage(app: AppHandle) -> UsageStatus {
     let app_for_refresh = app.clone();
     match tauri::async_runtime::spawn_blocking(move || refresh_usage_now(&app_for_refresh)).await {
         Ok(status) => status,
-        Err(error) => {
+        Err(_) => {
             let status = UsageStatus::Error {
-                message: format!("Could not refresh Codex usage: {error}"),
+                message: "connection.error".into(),
             };
             publish_usage_status(&app, status.clone());
             status
@@ -251,6 +278,21 @@ async fn refresh_usage(app: AppHandle) -> UsageStatus {
 fn set_tray_language(app: AppHandle, language: String) {
     if let Ok(mut tray_language) = app.state::<UsageStore>().tray_language.lock() {
         *tray_language = TrayLanguage::from_language(&language);
+    }
+    if let Some(menu) = app.try_state::<NativeMenus>() {
+        let lang = if language.starts_with("it") {
+            "it"
+        } else {
+            "en"
+        };
+        let _ = menu.open.set_text(experience::text(lang, "tray.open"));
+        let _ = menu
+            .refresh
+            .set_text(experience::text(lang, "common.refresh"));
+        let _ = menu
+            .settings
+            .set_text(experience::text(lang, "menu.settings"));
+        let _ = menu.quit.set_text(experience::text(lang, "menu.quit"));
     }
     let status = get_usage_state(app.clone());
     update_tray_usage(&app, &status);
@@ -533,17 +575,22 @@ fn tray_value(data: &CodexUsage, mode: TrayMode) -> Option<u8> {
 }
 
 fn update_tray_usage(app: &AppHandle, status: &UsageStatus) {
+    let language = app
+        .state::<UsageStore>()
+        .tray_language
+        .lock()
+        .map(|v| *v)
+        .unwrap_or(TrayLanguage::English);
+    let lang = if language == TrayLanguage::Italian {
+        "it"
+    } else {
+        "en"
+    };
     let Some(tray) = app.tray_by_id("meroa-tray") else {
         return;
     };
     let size = tray_icon_size(app);
     if let (Some(data), Some((weekly, five_hours))) = (status.data(), tray_values(status)) {
-        let language = app
-            .state::<UsageStore>()
-            .tray_language
-            .lock()
-            .map(|value| *value)
-            .unwrap_or(TrayLanguage::English);
         let mode = app
             .state::<UsageStore>()
             .tray_mode
@@ -553,15 +600,17 @@ fn update_tray_usage(app: &AppHandle, status: &UsageStatus) {
         let Some(value) = tray_value(data, mode) else {
             return;
         };
-        let tooltip = match language {
-            TrayLanguage::Italian => format!("MEROA\n5 ore: {five_hours}%\nSettimanale: {weekly}%"),
-            TrayLanguage::English => format!("MEROA\n5 hours: {five_hours}%\nWeekly: {weekly}%"),
-        };
+        let mut tooltip = experience::text(lang, "tray.usage")
+            .replace("{fiveHours}", &five_hours.to_string())
+            .replace("{weekly}", &weekly.to_string());
+        if matches!(status, UsageStatus::Stale { .. }) {
+            tooltip.push_str(&format!("\n{}", experience::text(lang, "state.stale")));
+        }
         let _ = tray.set_icon(Some(render_tray_icon(value, size)));
         let _ = tray.set_tooltip(Some(tooltip));
     } else {
         let _ = tray.set_icon(Some(render_unavailable_tray_icon(size)));
-        let _ = tray.set_tooltip(Some("MEROA — Codex usage unavailable"));
+        let _ = tray.set_tooltip(Some(experience::text(lang, "tray.unavailable")));
     }
 }
 
@@ -573,11 +622,29 @@ fn publish_usage_status(app: &AppHandle, status: UsageStatus) {
     let _ = app.emit("usage-updated", status);
 }
 
-fn snapshot_is_stale(fetched_at: i64, now: SystemTime) -> bool {
-    let age = now
-        .duration_since(UNIX_EPOCH + Duration::from_secs(fetched_at.max(0) as u64))
-        .unwrap_or_default();
-    age >= STALE_AFTER
+fn failed_usage_status(previous: UsageStatus, error: FetchError) -> UsageStatus {
+    if let Some(data) = previous.data().cloned().filter(|_| {
+        !matches!(
+            error,
+            FetchError::SignInRequired | FetchError::OtherAuth | FetchError::Missing
+        )
+    }) {
+        return UsageStatus::Stale {
+            data,
+            message: error.message().into(),
+        };
+    }
+    match error {
+        FetchError::Unavailable
+        | FetchError::Missing
+        | FetchError::SignInRequired
+        | FetchError::OtherAuth => UsageStatus::Unavailable {
+            message: error.message().into(),
+        },
+        _ => UsageStatus::Error {
+            message: error.message().into(),
+        },
+    }
 }
 
 fn reset_auto_refresh(store: &UsageStore) {
@@ -596,13 +663,20 @@ fn auto_refresh_due(store: &UsageStore, now: Instant) -> bool {
 
 fn refresh_usage_now(app: &AppHandle) -> UsageStatus {
     let store = app.state::<UsageStore>();
+    if app
+        .state::<connection::ConnectionStore>()
+        .busy
+        .load(Ordering::Acquire)
+    {
+        return get_usage_state(app.clone());
+    }
     if store.refresh_in_progress.swap(true, Ordering::AcqRel) {
         return store
             .current
             .lock()
             .map(|state| state.clone())
             .unwrap_or_else(|_| UsageStatus::Error {
-                message: "MEROA usage state is unavailable.".into(),
+                message: "connection.error".into(),
             });
     }
 
@@ -613,32 +687,7 @@ fn refresh_usage_now(app: &AppHandle) -> UsageStatus {
         .unwrap_or(UsageStatus::Loading);
     let status = match codex_usage::fetch_usage() {
         Ok(data) => UsageStatus::Available { data },
-        Err(error) => {
-            if let Some(data) = previous.data().cloned() {
-                if snapshot_is_stale(data.fetched_at, SystemTime::now()) {
-                    UsageStatus::Stale {
-                        data,
-                        message: error.message().to_string(),
-                    }
-                } else {
-                    // Keep the last valid snapshot live until it actually becomes stale.
-                    UsageStatus::Available { data }
-                }
-            } else {
-                match error {
-                    FetchError::Unavailable | FetchError::SignInRequired => {
-                        UsageStatus::Unavailable {
-                            message: error.message().into(),
-                        }
-                    }
-                    FetchError::Timeout | FetchError::InvalidResponse | FetchError::Source => {
-                        UsageStatus::Error {
-                            message: error.message().into(),
-                        }
-                    }
-                }
-            }
-        }
+        Err(error) => failed_usage_status(previous, error),
     };
     store.refresh_in_progress.store(false, Ordering::Release);
     reset_auto_refresh(&store);
@@ -674,8 +723,18 @@ pub fn run() {
         ))
         .manage(PopoverState::default())
         .manage(UsageStore::default())
+        .manage(connection::ConnectionStore::default())
+        .manage(experience::ExperienceStore::default())
         .manage(updates::UpdateStore::default())
         .invoke_handler(tauri::generate_handler![
+            experience::system_language,
+            experience::set_onboarding_active,
+            connection::get_connection_state,
+            connection::check_connection,
+            connection::start_chatgpt_login,
+            connection::cancel_chatgpt_login,
+            connection::reopen_chatgpt_login,
+            connection::open_codex_setup,
             hide_popover,
             sync_popover_geometry,
             get_usage_state,
@@ -690,13 +749,44 @@ pub fn run() {
         ])
         .setup(|app| {
             let tray_icon_size = tray_icon_size(app.handle());
-            let open = MenuItem::with_id(app, "open", "Open", true, None::<&str>)?;
-            let refresh = MenuItem::with_id(app, "refresh", "Refresh", true, None::<&str>)?;
-            let settings = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
+            let lang = experience::system_language();
+            let open = MenuItem::with_id(
+                app,
+                "open",
+                experience::text(lang, "tray.open"),
+                true,
+                None::<&str>,
+            )?;
+            let refresh = MenuItem::with_id(
+                app,
+                "refresh",
+                experience::text(lang, "common.refresh"),
+                true,
+                None::<&str>,
+            )?;
+            let settings = MenuItem::with_id(
+                app,
+                "settings",
+                experience::text(lang, "menu.settings"),
+                true,
+                None::<&str>,
+            )?;
             let separator = PredefinedMenuItem::separator(app)?;
-            let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+            let quit = MenuItem::with_id(
+                app,
+                "quit",
+                experience::text(lang, "menu.quit"),
+                true,
+                None::<&str>,
+            )?;
             let menu = Menu::with_items(app, &[&open, &refresh, &settings, &separator, &quit])?;
 
+            app.manage(NativeMenus {
+                open: open.clone(),
+                refresh: refresh.clone(),
+                settings: settings.clone(),
+                quit: quit.clone(),
+            });
             TrayIconBuilder::with_id("meroa-tray")
                 .tooltip("MEROA — Loading Codex usage")
                 .icon(render_unavailable_tray_icon(tray_icon_size))
@@ -728,6 +818,10 @@ pub fn run() {
                             refresh_usage_now(&app);
                         });
                     }
+                    "settings" => {
+                        show_popover(app);
+                        let _ = app.emit("navigate-settings", ());
+                    }
                     "quit" => {
                         quit_application(app);
                     }
@@ -739,7 +833,14 @@ pub fn run() {
                 let window_for_events = window.clone();
                 window.on_window_event(move |event| match event {
                     WindowEvent::Focused(false) => {
-                        let _ = window_for_events.hide();
+                        if !window_for_events
+                            .app_handle()
+                            .state::<experience::ExperienceStore>()
+                            .0
+                            .load(Ordering::Acquire)
+                        {
+                            let _ = window_for_events.hide();
+                        }
                     }
                     WindowEvent::CloseRequested { api, .. } => {
                         api.prevent_close();
@@ -763,16 +864,12 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use std::{
-        fs,
-        path::PathBuf,
-        time::{Duration, Instant},
-    };
+    use std::{fs, path::PathBuf, time::Instant};
 
     use super::{
         auto_refresh_due, calculate_popover_layout,
         codex_usage::{CodexUsage, LimitingWindow, WindowKind},
-        render_tray_raster, snapshot_is_stale, tray_value, tray_values, TrayAnchor, TrayIconSize,
+        failed_usage_status, render_tray_raster, tray_value, tray_values, TrayAnchor, TrayIconSize,
         TrayMode, UsageStatus, UsageStore, WorkArea,
     };
 
@@ -837,15 +934,31 @@ mod tests {
     }
 
     #[test]
-    fn stale_state_starts_only_after_ten_minutes_without_a_valid_snapshot() {
-        let fetched_at = 1_000;
-        assert!(!snapshot_is_stale(
-            fetched_at,
-            std::time::UNIX_EPOCH + Duration::from_secs(1_599)
+    fn failed_refresh_marks_cached_usage_stale_and_auth_loss_discards_it() {
+        let data = CodexUsage {
+            five_hours: None,
+            weekly: None,
+            credits: None,
+            limiting_window: LimitingWindow {
+                kind: WindowKind::Weekly,
+                remaining_percent: 70,
+                resets_at: None,
+            },
+            fetched_at: 123,
+        };
+        assert!(matches!(
+            failed_usage_status(
+                UsageStatus::Available { data: data.clone() },
+                super::FetchError::Network
+            ),
+            UsageStatus::Stale { .. }
         ));
-        assert!(snapshot_is_stale(
-            fetched_at,
-            std::time::UNIX_EPOCH + Duration::from_secs(1_600)
+        assert!(matches!(
+            failed_usage_status(
+                UsageStatus::Available { data },
+                super::FetchError::SignInRequired
+            ),
+            UsageStatus::Unavailable { .. }
         ));
     }
 

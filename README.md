@@ -88,15 +88,33 @@ You can also view the [release notes](https://github.com/bettomich/meroa/release
 
 ## Installation
 
-1. Download `MEROA_0.3.0_x64-setup.exe`.
+The download above is the published **0.3.0**: run that installer, launch MEROA
+and find its icon in the Windows notification area. The guided setup below
+belongs to the **0.4.0 source candidate**, whose installer is not published yet.
+
+1. For local candidate testing, build `MEROA_0.4.0_x64-setup.exe` using the
+   [candidate build guide](docs/RELEASE_CANDIDATE_0.4.0.md).
 2. Open the installer.
-3. Launch MEROA.
-4. Find the MEROA indicator in the Windows notification area.
-5. Click the indicator to open the popover.
+3. Launch MEROA. A new installation opens the welcome guide automatically.
+4. Continue to Connect ChatGPT. MEROA checks for an existing Codex session. If
+   needed, choose Sign in with ChatGPT and complete the official browser flow.
+5. Wait for MEROA to confirm that current usage is available, then confirm your
+   language and optional Start with Windows preference.
+6. Find the MEROA indicator in the Windows notification area and click it to
+   open the popover.
 
 Windows may initially place MEROA under the hidden icons arrow (`^`).
 
-You can enable **Start with Windows** from Settings.
+You can skip connection setup and reopen it from **Settings → Connect ChatGPT**.
+If Codex is not found, the guide links to the official Windows installation
+instructions and lets you check again. Some distributions may not expose a
+compatible local Codex executable; MEROA does not install it automatically.
+
+The locally built installer supports Italian and English, with Windows language
+detection and a language selector. The application remembers its own manual
+language choice. **Start with Windows** is optional and is never enabled merely
+by launching the application. These changes belong to the 0.4.0 source candidate
+and are not included in the published 0.3.0 download.
 
 To update an existing installation, quit MEROA from its menu, then run the new
 installer using the existing installation location. MEROA checks for new releases, but does not install them automatically.
@@ -139,7 +157,8 @@ Do not bypass the warning for installers downloaded from unofficial sources.
 
 - Windows 10 or Windows 11
 - x64 system
-- Codex installed and authenticated
+- A compatible local Codex installation to read usage; sign-in can be completed
+  through MEROA's guided browser flow
 
 MEROA does not require an API key or a separate MEROA login.
 
@@ -195,3 +214,5 @@ npm run tauri:build
 ```
 
 See [Codex usage source](docs/CODEX_USAGE_SOURCE.md) for details about the data boundary and normalization.
+See [onboarding and Windows verification](docs/ONBOARDING.md) for the new local
+flow, limitations and manual acceptance checklist.

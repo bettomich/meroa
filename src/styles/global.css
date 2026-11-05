@@ -486,3 +486,39 @@ button.settings-row__value:disabled { cursor: wait; opacity: .72; }
 .update-confirmation { margin-top: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; }
 .update-confirmation p { margin: 0; font-size: 12px; line-height: 1.5; }
 .update-confirmation .settings-note { margin-top: 6px; }
+
+/* Setup uses the existing MEROA surface and type; the daily popover is unchanged. */
+.app-stage--setup { padding-bottom: 0; }
+.app-stage--setup + .popover-pointer, .app-stage--setup .popover-pointer { display: none; }
+.app-stage--setup .popover { padding: 20px; }
+.setup { display: flex; flex-direction: column; max-height: min(680px, calc(100vh - 42px)); min-height: min(380px, calc(100vh - 42px)); }
+.setup-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 20px; flex-shrink: 0; }
+.setup-progress { display: flex; gap: 7px; }
+.setup-progress > span { width: 6px; height: 6px; border-radius: 50%; background: var(--border); }
+.setup-progress > .is-active { background: var(--text-primary); }
+.setup-body { min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 2px 4px 12px; flex: 1; }
+.setup h1 { margin: 6px 0 18px; font-size: 27px; font-weight: 500; line-height: 1.15; letter-spacing: -.025em; }
+.setup h1:focus { outline: none; }
+.setup p, .setup-instructions { font-size: 14px; line-height: 1.55; margin: 0 0 16px; }
+.setup .setup-eyebrow { color: var(--text-secondary); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 10px; }
+.setup .setup-note { color: var(--text-secondary); font-size: 12px; }
+.setup-language { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 22px 0; font-size: 14px; }
+.setup-language select { font: inherit; color: var(--text-primary); color-scheme: dark; border: 1px solid var(--border); border-radius: 7px; padding: 8px; background: var(--surface-raised); }
+.setup-status { display: flex; align-items: baseline; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 10px; margin: 18px 0; }
+.setup-status p { margin: 0; font-size: 13px; }
+.setup-status__dot { flex: 0 0 7px; height: 7px; border-radius: 50%; background: var(--text-secondary); }
+.setup-status--success .setup-status__dot { background: var(--safe); }
+.setup-footer { display: flex; justify-content: space-between; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border); flex-shrink: 0; flex-wrap: wrap; }
+.setup-primary, .setup-secondary { min-height: 40px; border-radius: 8px; font: inherit; font-size: 13px; cursor: pointer; padding: 9px 12px; }
+.setup-primary { color: var(--background); background: var(--text-primary); border: 1px solid var(--text-primary); }
+.setup-secondary { color: var(--text-primary); background: transparent; border: 1px solid var(--border); }
+.setup button:disabled { opacity: .5; cursor: default; }
+.setup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.setup-body > .setup-secondary { margin-bottom: 12px; }
+.setup-instructions { padding-left: 22px; }
+.setup-instructions li + li { margin-top: 8px; }
+.setup-autostart { display: flex; gap: 10px; align-items: center; font-size: 14px; min-height: 44px; cursor: pointer; }
+.setup-autostart input { accent-color: var(--safe); width: 18px; height: 18px; flex-shrink: 0; }
+.setup .setup-tray { margin-top: 22px; padding: 14px; border: 1px dashed var(--border); border-radius: 10px; font-size: 13px; }
+.setup .setup-error { color: var(--critical); font-size: 12px; }
+.connection-link { color: var(--text-primary); background: transparent; border: none; padding: 6px 0; font-size: 11px; cursor: pointer; text-decoration: underline; }

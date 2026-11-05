@@ -55,7 +55,7 @@ export function UpdateSettings({ state, unavailable, onCheck, onAutomaticChange 
       <span id="automatic-updates-label">{t("updates.automatic")}</span>
       <button type="button" className="settings-row__value settings-switch" role="switch" aria-labelledby="automatic-updates-label" aria-describedby="update-schedule" aria-checked={state?.automaticChecks ?? true} disabled={!state || unavailable} onClick={() => void onAutomaticChange(!state?.automaticChecks)}>
         <span className="settings-switch__track" aria-hidden="true"><span className="settings-switch__thumb" /></span>
-        {state?.automaticChecks === false ? "OFF" : "ON"}
+        {t(state?.automaticChecks === false ? "common.off" : "common.on")}
       </button>
     </div>
     <p id="update-schedule" className="settings-note">{t(state?.automaticChecks === false ? "updates.manualOnly" : "updates.schedule")}</p>

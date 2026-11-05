@@ -3,6 +3,8 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { loadAutostartState, readAutostartState, setAutostartEnabled, type AutostartState } from "./autostart";
 import { DottedGauge } from "./components/DottedGauge";
+import { Onboarding } from "./components/Onboarding";
+import { useConnection, needsOnboarding, finishOnboarding } from "./connection";
 import { Icon } from "./components/Icon";
 import { MetricRow } from "./components/MetricRow";
 import { QuickMenu } from "./components/QuickMenu";
@@ -29,7 +31,7 @@ import {
 } from "./usage";
 
 export function App() {
-  const { language, setLanguage, t } = useI18n();
+  const { language, setLanguage, t, preferenceError } = useI18n();
   const { animationsEnabled, motionEnabled, reducedMotion, setAnimationsEnabled } = useMotion();
   const [dotColor, setDotColor] = useState<DotColor>(readDotColor);
   const updates = useUpdates();
@@ -42,6 +44,9 @@ export function App() {
   const [heroSelection, setHeroSelection] = useState<HeroSelection>(readHeroSelection);
   const [trayMode, setTrayMode] = useState<TrayMode>(readTrayMode);
   const [nowSeconds, setNowSeconds] = useState(() => Date.now() / 1000);
+  const [onboarding, setOnboarding] = useState(needsOnboarding);
+  const [storageWarning, setStorageWarning] = useState(false);
+  const connection = useConnection();
   const stageRef = useRef<HTMLElement>(null);
 
   const closePopover = useCallback(async () => {
@@ -64,7 +69,7 @@ export function App() {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || onboarding) return;
       if (menuOpen) setMenuOpen(false);
       else void closePopover();
     };
@@ -72,13 +77,13 @@ export function App() {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [closePopover, menuOpen]);
+  }, [closePopover, menuOpen, onboarding]);
 
   useEffect(() => {
     if (!isTauri()) {
       setUsageState({
         status: "unavailable",
-        message: "Real Codex usage is available only in the native MEROA app.",
+        message: "connection.nativeOnly",
       });
       return;
     }
@@ -167,14 +172,36 @@ export function App() {
     return () => unlisten?.();
   }, []);
 
+  useEffect(() => {
+    if (isTauri()) void invoke("set_onboarding_active", { active: onboarding }).catch(() => setStorageWarning(true));
+  }, [onboarding]);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    let active = true;
+    let stop: (() => void) | undefined;
+    void listen("navigate-settings", () => { setView("settings"); setMenuOpen(false); })
+      .then((unlisten) => { if (active) stop = unlisten; else unlisten(); });
+    return () => { active = false; stop?.(); };
+  }, []);
+
+  const completeSetup = async (autostart: boolean) => {
+    if (isTauri() && ((autostart && autostartState !== "enabled") || (!autostart && autostartState === "enabled"))) {
+      setAutostartState(await setAutostartEnabled(autostart));
+    }
+    setStorageWarning(!finishOnboarding());
+    setOnboarding(false);
+    setView("home");
+  };
+
   const data = usageData(usageState);
   const heroMetric = useMemo(
-    () => selectedHeroMetric(data, heroSelection, nowSeconds),
-    [data, heroSelection, nowSeconds],
+    () => selectedHeroMetric(data, heroSelection, nowSeconds, language),
+    [data, heroSelection, nowSeconds, language],
   );
-  const isStale = data ? snapshotIsStale(data.fetchedAt, nowSeconds) : usageState.status === "stale";
+  const isStale = usageState.status === "stale" || (data ? snapshotIsStale(data.fetchedAt, nowSeconds) : false);
   const heroLabel = data ? t("usage.remaining") : t(`state.${usageState.status}`);
-  const stateMessage = "message" in usageState ? usageState.message : undefined;
+  const stateMessage = "message" in usageState ? (usageState.message.startsWith("connection.") ? t(usageState.message) : usageState.message) : undefined;
   const freshnessText = data
     ? isStale ? t("state.stale") : relativeUpdatedLabel(data.fetchedAt, language, nowSeconds)
     : t(`state.${usageState.status}`);
@@ -217,8 +244,9 @@ export function App() {
   };
 
   return (
-    <main className="app-stage" ref={stageRef}>
+    <main className={`app-stage${onboarding ? " app-stage--setup" : ""}`} ref={stageRef}>
       <section className="popover" aria-label={t("app.popoverLabel")}>
+        {onboarding ? <Onboarding connection={connection} autostart={autostartState} onFinish={completeSetup} /> : <>
         <div className="screen-content" key={view}>
         {view === "home" ? <header className="popover__header">
           <div className="identity">
@@ -293,7 +321,7 @@ export function App() {
           <MetricRow
             icon="reset"
             label={t("usage.reset")}
-            value={formatReset(data?.limitingWindow.resetsAt ?? null)}
+            value={formatReset(data?.limitingWindow.resetsAt ?? null, nowSeconds, language)}
             selected={heroSelection === "reset"}
             onSelect={() => selectHero("reset")}
           />
@@ -304,8 +332,14 @@ export function App() {
             <span className="freshness__dot" aria-hidden="true" />
             <span>{freshnessText}</span>
           </div>
+          {!data ? <button type="button" className="connection-link" onClick={() => setOnboarding(true)}>{t("onboarding.resolve")}</button> : null}
         </footer>
         </> : view === "settings" ? <section className="page-view settings-view" aria-label={t("page.settings.title")}>
+          <div className="page-section">
+            <div className="page-section__label">{t("onboarding.connectionSection")}</div>
+            <div className="settings-row"><span>{t("onboarding.connectSettings")}</span><button type="button" className="settings-row__value" onClick={() => setOnboarding(true)}>{t("onboarding.resume")} <span aria-hidden="true">›</span></button></div>
+            {stateMessage ? <p className="settings-note">{stateMessage}</p> : null}
+          </div>
           <UpdateSettings state={updates.state} unavailable={updates.unavailable} onCheck={updates.checkNow} onAutomaticChange={updates.setAutomaticChecks} />
           <div className="page-section">
             <div className="page-section__label">{t("page.settings.general")}</div>
@@ -325,7 +359,7 @@ export function App() {
               <span id="animations-label">{t("page.settings.animations")}</span>
               <button type="button" className="settings-row__value settings-switch" role="switch" aria-labelledby="animations-label" aria-checked={animationsEnabled} aria-describedby={reducedMotion ? "reduced-motion-note" : undefined} onClick={() => setAnimationsEnabled(!animationsEnabled)}>
                 <span className="settings-switch__track" aria-hidden="true"><span className="settings-switch__thumb" /></span>
-                {animationsEnabled ? "ON" : "OFF"}
+                {t(animationsEnabled ? "common.on" : "common.off")}
               </button>
             </div>
             {reducedMotion ? <p id="reduced-motion-note" className="settings-note">{t("page.settings.reducedMotion")}</p> : null}
@@ -348,7 +382,9 @@ export function App() {
         </section>}
         </div>
 
+        {storageWarning || preferenceError ? <p className="settings-note" role="alert">{t("onboarding.storageError")}</p> : null}
         <QuickMenu open={menuOpen} onClose={() => setMenuOpen(false)} onNavigate={openView} onQuit={quitApplication} trayMode={trayMode} onTrayModeChange={selectTrayMode} updateAvailable={updateAvailable} />
+        </>}
       </section>
       <span className="popover-pointer" aria-hidden="true" />
     </main>

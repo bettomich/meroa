@@ -1,8 +1,9 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useState, useEffect, type ReactNode } from "react";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { savedLanguage, languageFromLocale, persistLanguage, type Language } from "./language";
 import en from "../locales/en.json";
 import it from "../locales/it.json";
 
-type Language = "en" | "it";
 interface TranslationTree {
   [key: string]: string | TranslationTree;
 }
@@ -11,6 +12,7 @@ interface I18nValue {
   language: Language;
   setLanguage: (language: Language) => void;
   t: (key: string) => string;
+  preferenceError: boolean;
 }
 
 const resources: Record<Language, TranslationTree> = { en, it };
@@ -18,7 +20,7 @@ const I18nContext = createContext<I18nValue | null>(null);
 
 function initialLanguage(): Language {
   const preferred = navigator.languages?.[0] ?? navigator.language;
-  return preferred.toLowerCase().startsWith("it") ? "it" : "en";
+  return savedLanguage() ?? languageFromLocale(preferred);
 }
 
 function resolve(tree: TranslationTree, key: string): string | undefined {
@@ -31,14 +33,30 @@ function resolve(tree: TranslationTree, key: string): string | undefined {
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>(initialLanguage);
+  const [language, updateLanguage] = useState<Language>(initialLanguage);
+  const [ready, setReady] = useState(() => !isTauri());
+  const [preferenceError, setPreferenceError] = useState(false);
+  useEffect(() => {
+    let active = true;
+    if (!isTauri()) return;
+    void (savedLanguage() ? Promise.resolve(savedLanguage()!) : invoke<Language>("system_language"))
+      .then((value) => { if (active) updateLanguage(value === "it" ? "it" : "en"); })
+      .catch(() => { if (active) updateLanguage("en"); })
+      .finally(() => { if (active) setReady(true); });
+    return () => { active = false; };
+  }, []);
+  useEffect(() => { document.documentElement.lang = language; }, [language]);
   const value = useMemo<I18nValue>(() => ({
     language,
-    setLanguage,
+    preferenceError,
+    setLanguage: (next) => {
+      updateLanguage(next);
+      setPreferenceError(!persistLanguage(next));
+    },
     t: (key) => resolve(resources[language], key) ?? resolve(resources.en, key) ?? key,
-  }), [language]);
+  }), [language, preferenceError]);
 
-  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+  return <I18nContext.Provider value={value}>{ready ? children : null}</I18nContext.Provider>;
 }
 
 export function useI18n(): I18nValue {
