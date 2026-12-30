@@ -191,9 +191,6 @@ button { font: inherit; }
   margin-top: 10px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface);
 }
 
 .gauge {
@@ -299,8 +296,8 @@ button { font: inherit; }
 
 .metric-row:hover { border-color: var(--text-secondary); }
 .metric-row.is-selected {
-  border-color: var(--safe);
-  background: color-mix(in srgb, var(--safe) 6%, var(--surface));
+  border-color: var(--text-primary);
+  background: var(--surface-raised);
 }
 
 .metric-icon {
@@ -311,7 +308,7 @@ button { font: inherit; }
   color: var(--text-primary);
 }
 
-.metric-icon .icon { width: 22px; height: 22px; }
+
 
 .metric-row__label {
   overflow: hidden;

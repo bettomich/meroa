@@ -36,7 +36,7 @@ export function MetricRow({ icon, label, value, selected, onSelect }: MetricRowP
     >
       <MetricIcon name={icon} />
       <span className="metric-row__label">{label}</span>
-      <MetricValue value={value} credits={icon === "cursor"} />
+      <MetricValue value={value} credits={icon === "coins"} />
     </button>
   );
 }

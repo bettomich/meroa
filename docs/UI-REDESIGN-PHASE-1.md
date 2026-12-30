@@ -41,7 +41,7 @@ Screenshot Edge della build di produzione in un profilo temporaneo, a dimensioni
 
 ## Licenze e dipendenze
 
-Nessuna nuova dipendenza npm o Cargo. Nessun codice copiato da Animate UI, Motion Primitives, Lucide, Lobe Icons o Simple Icons. Per Auto Height, Theme Toggler, Page Transition, Motion Grid, Sliding Number, Counting Number e icone sono stati usati comportamenti originali e le icone MEROA. Il [repository Animate UI](https://github.com/imskyleen/animate-ui/blob/main/LICENSE.md) e il [pacchetto React](https://github.com/imskyleen/animate-ui/blob/main/packages/react/LICENSE.md) indicano MIT + Commons Clause, Elliot Sutton 2025, con uso commerciale in applicazioni e restrizioni sulla rivendita dei componenti originali. Nessun componente premium incluso.
+Nessuna nuova dipendenza npm o Cargo. Nessun codice copiato da Animate UI, Motion Primitives, Lobe Icons o Simple Icons. I sette SVG [Lucide](https://lucide.dev/license) usati per orologio, calendario, monete, timer, aggiornamento, menu e freccia sono locali. Licenze ISC e MIT incluse in THIRD_PARTY_NOTICES.md. Per Auto Height, Theme Toggler, Page Transition, Motion Grid, Sliding Number, Counting Number e icone sono stati usati comportamenti originali e le icone MEROA e Lucide. Il [repository Animate UI](https://github.com/imskyleen/animate-ui/blob/main/LICENSE.md) e il [pacchetto React](https://github.com/imskyleen/animate-ui/blob/main/packages/react/LICENSE.md) indicano MIT + Commons Clause, Elliot Sutton 2025, con uso commerciale in applicazioni e restrizioni sulla rivendita dei componenti originali. Nessun componente premium incluso.
 
 I due SVG Blossom provengono dal [pacchetto ufficiale OpenAI](https://openai.com/brand/), varianti bianca e nera integrali con spazio libero originale. Logo e marchi appartengono a OpenAI. Il simbolo identifica il provider supportato. MEROA è indipendente. Verificare nuovamente le condizioni del marchio prima della distribuzione commerciale. [Font OFL](../legal/FONT_LICENSES.md) · [Attribuzioni](../legal/THIRD_PARTY_NOTICES.md).
 
@@ -61,7 +61,11 @@ I tre test Rust esclusi per impostazione predefinita sono stati eseguiti separat
 - Windows e WebView2 reali, profilo QA separato. Avvio, onboarding differito, callback della tray attivata con evento sintetico di rilascio del mouse sulla sola icona QA, poi UI Automation su Espandi, Comprimi, menu e Impostazioni. Rettangoli misurati sul monitor a scala 100% con X 1504. Compact Y 574 e 372 × 450, Expanded Y 436 e 372 × 588, ritorno a Compact e impostazioni Y 366 e 372 × 658. Bordo inferiore a 1024 e finestra attiva ai campionamenti. Riprodotti e corretti la chiusura prematura al trasferimento di focus e i 10 px aggiunti dalla scrollbar orizzontale transitoria. La verifica automatica non certifica ogni fotogramma.
 - Restano da verificare manualmente il clic fisico su Esplora risorse, la resa della tray reale in entrambi i temi e a tutte le scale, più monitor con DPI differenti e lettore di schermo. La matrice controlla il rendering prima dell’eventuale ricampionamento della shell. Il test geometrico Rust copre cinque scale. Nessun nuovo login, cambio di avvio automatico, distacco reale della rete, installazione o download di aggiornamento durante i test.
 
-## Prestazioni
+## Revisione icone
+
+Compact ed Expanded condividono logo, selettore e menu. La vista estesa conserva Aggiorna, il cerchio a punti e lo stato nel footer. Le icone delle metriche hanno un tratto continuo, la selezione usa contorno monocromatico e testo in grassetto. Le catture delle due viste sono state aggiornate dopo il test Edge.
+
+## Prestazioni della prima iterazione, prima della revisione icone
 
 | Misura | Prima | Dopo |
 | --- | ---: | ---: |
@@ -100,7 +104,7 @@ npm.cmd run tauri:build -- --config src-tauri/target/qa.json
 if ($LASTEXITCODE -eq 0) { Copy-Item src-tauri/target/release/meroa.exe src-tauri/target/phase1/meroa.exe }
 ```
 
-SHA-256 della copia QA consegnata localmente `53506D4DD24EB1F889C8AC730CB9C0CCA19A6C61848DA74B3A1B9FCCB9BE73AE`.
+SHA-256 della copia QA consegnata localmente `C2E7C415AB77A17DA914C76776A6F59EA9E12CEF0115D6F4C5FA07E8F82A93D7`.
 
 ## Rollback
 

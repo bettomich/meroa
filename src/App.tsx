@@ -308,7 +308,7 @@ export function App() {
   const toggle = <button type="button" className="expand" aria-expanded={expanded}
     onClick={() => setExpanded(!expanded)}>
     {t(expanded ? "ui.collapse" : "ui.expand")}
-    <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg>
+    <Icon name="chevron" />
   </button>;
 
   return (
@@ -317,15 +317,9 @@ export function App() {
         {onboarding ? <Onboarding connection={connection} autostart={autostartState} onFinish={completeSetup} /> : <>
         <div className="viewport">
         <div className="screen-content" key={view} data-view={view}>
-        {view === "home" ? <header className={expanded ? "popover__header" : "popover__header compact-header"}>
-          <div className="identity">
-            <div className="brand">MEROA</div>
-            {expanded && <div className={`status status--${statusTone}`} aria-label={stateMessage ?? statusText}>
-              <span className="status__dot" aria-hidden="true" />
-              <span>{statusText}</span>
-            </div>}
-          </div>
-          {!expanded && <ProviderSelector items={providers} selected={provider} onSelect={setProvider} />}
+        {view === "home" ? <header className="popover__header widget-header">
+          <div className="brand">MEROA</div>
+          <ProviderSelector items={providers} selected={provider} onSelect={setProvider} />
           <div className="header-actions">
             {expanded && <button title={t("common.refresh")}
               className="icon-button"
@@ -356,7 +350,7 @@ export function App() {
         </header>}
 
         {view === "home" ? <>
-        {expanded ? <div className="flow">
+        {expanded ? <div className="flow" key={provider.id}>
         <div className="hero-panel">
           <DottedGauge
             value={heroMetric.percentage}
@@ -383,7 +377,7 @@ export function App() {
             onSelect={() => selectHero("weekly")}
           />
           <MetricRow
-            icon="cursor"
+            icon="coins"
             label={t("usage.credits")}
             value={formatCredits(data?.credits ?? null)}
             selected={heroSelection === "credits"}

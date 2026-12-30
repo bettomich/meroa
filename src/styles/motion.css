@@ -106,7 +106,7 @@
 
 :root[data-motion="on"] .viewport { transition: height 260ms cubic-bezier(.25,.65,.25,1); }
 :root[data-motion="on"] :is(.flow, .update-confirmation) { animation: flow 240ms var(--motion-effects); }
-:root[data-motion="on"] :is(.providers i, .themes i, .icon, .expand svg) { transition: transform 260ms var(--motion-spatial); }
+:root[data-motion="on"] :is(.providers i, .themes i, .icon) { transition: transform 260ms var(--motion-spatial); }
 :root[data-motion="on"] :is(button:hover,button:focus-visible) .icon { transform: scale(1.09); }
 :root[data-motion="on"] :is(.popover,.page-section,.metric-row,.themes) { transition: background-color 180ms, color 180ms, border-color 180ms; }
 :root[data-motion="on"] .dial path { transition: stroke-dashoffset 400ms ease-out, opacity 250ms; }
