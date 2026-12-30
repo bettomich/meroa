@@ -30,7 +30,7 @@ const before = process.argv.includes('before');
                     if (cmd === 'get_connection_state')
                         return { status: 'connected', authenticated: true, verified: true };
                     if (cmd === 'get_update_state')
-                        return { currentVersion: '0.4.0', automaticChecks: true, checkedAt: now };
+                        return { currentVersion: '0.5.0', automaticChecks: true, checkedAt: now };
                     return false;
                 } };
         });

@@ -13,13 +13,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/bettomich/meroa/releases/download/v0.3.0/MEROA_0.3.0_x64-setup.exe"><strong>Download for Windows</strong></a>
+  <a href="https://github.com/bettomich/meroa/releases/download/v0.5.0/MEROA_0.5.0_x64-setup.exe"><strong>Download for Windows</strong></a>
   ·
   <a href="https://github.com/bettomich/meroa/releases/latest">Latest release</a>
 </p>
 
 <p align="center">
-  <img src="assets/github/meroa-readme-hero.png" width="900" alt="MEROA popover showing Codex usage limits from the Windows system tray">
+  <img src="docs/ui-phase-1/compact.png" width="320" alt="Compact view showing remaining Codex quotas">
+  <img src="docs/ui-phase-1/expanded-green.png" width="320" alt="Expanded view with the dotted gauge and reset countdown">
 </p>
 
 ## What is MEROA?
@@ -37,7 +38,7 @@ No separate dashboard. No MEROA account. Open it from the system tray, check you
 
 ## See your limits at a glance
 
-MEROA highlights the usage window that matters most and keeps the other values visible underneath it.
+The compact view shows your remaining quotas as two arcs. Select **Expand** to see credits, reset time and the selectable dotted gauge. If Codex reports a single window, only that arc is shown.
 
 Data refreshes automatically. You can also refresh it manually from the popover.
 
@@ -54,7 +55,7 @@ The tray indicator can follow the currently limiting window automatically, or yo
 - Weekly
 
 <p align="center">
-  <img src="assets/github/meroa-tray-menu.png" width="900" alt="MEROA quick menu and tray value selector">
+  <img src="docs/ui-phase-1/settings-light.png" width="320" alt="Settings in light mode">
 </p>
 
 Click the tray icon to open the popover. Click outside it to return to your work.
@@ -80,20 +81,15 @@ Read the full [privacy note](PRIVACY.md) and the [data-source documentation](doc
 
 ## Download
 
-### MEROA 0.3.0
+### MEROA 0.5.0
 
-[Download the Windows x64 installer](https://github.com/bettomich/meroa/releases/download/v0.3.0/MEROA_0.3.0_x64-setup.exe)
+[Download the Windows x64 installer](https://github.com/bettomich/meroa/releases/download/v0.5.0/MEROA_0.5.0_x64-setup.exe)
 
-You can also view the [release notes](https://github.com/bettomich/meroa/releases/tag/v0.3.0), [build information](release/BUILD_INFO.md), and [SHA-256 checksum](release/SHA256SUMS.txt).
+You can also view the [release notes](https://github.com/bettomich/meroa/releases/tag/v0.5.0), [build information](release/BUILD_INFO.md), and [SHA-256 checksum](release/SHA256SUMS.txt).
 
 ## Installation
 
-The download above is the published **0.3.0**: run that installer, launch MEROA
-and find its icon in the Windows notification area. The guided setup below
-belongs to the **0.4.0 source candidate**, whose installer is not published yet.
-
-1. For local candidate testing, build `MEROA_0.4.0_x64-setup.exe` using the
-   [candidate build guide](docs/RELEASE_CANDIDATE_0.4.0.md).
+1. Download `MEROA_0.5.0_x64-setup.exe` from the official release.
 2. Open the installer.
 3. Launch MEROA. A new installation opens the welcome guide automatically.
 4. Continue to Connect ChatGPT. MEROA checks for an existing Codex session. If
@@ -105,32 +101,29 @@ belongs to the **0.4.0 source candidate**, whose installer is not published yet.
 
 Windows may initially place MEROA under the hidden icons arrow (`^`).
 
-You can skip connection setup and reopen it from **Settings → Connect ChatGPT**.
+You can skip connection setup and reopen it from **Settings → Provider → Manage**.
 If Codex is not found, the guide links to the official Windows installation
 instructions and lets you check again. Some distributions may not expose a
 compatible local Codex executable; MEROA does not install it automatically.
 
-The locally built installer supports Italian and English, with Windows language
+The installer supports Italian and English, with Windows language
 detection and a language selector. The application remembers its own manual
 language choice. **Start with Windows** is optional and is never enabled merely
-by launching the application. These changes belong to the 0.4.0 source candidate
-and are not included in the published 0.3.0 download.
+by launching the application.
 
 To update an existing installation, quit MEROA from its menu, then run the new
 installer using the existing installation location. MEROA checks for new releases, but does not install them automatically.
 
 ## Appearance and motion
 
+- Choose System, Light or Dark under Settings → Appearance.
 - Active dots are black by default; Settings also offers white and green.
 - At 10% remaining, active dots turn red regardless of the chosen color.
   Consumed dots retain their existing appearance.
 - Reset shows only a large, centered countdown.
 - The persistent Animations switch is ON by default. OFF cancels decorative
   animations immediately, while the countdown and usage refresh remain active.
-- System reduced motion overrides ON. Only the Material 3 Expressive movement
-  principles are adapted; MEROA keeps its existing visual identity.
-
-See [the motion implementation and verification notes](docs/MOTION.md).
+- System reduced motion overrides ON.
 
 ## Update notifications
 
@@ -142,16 +135,9 @@ See [weekly update checks](docs/UPDATE_CHECKS.md) for scheduling and privacy det
 
 ## Windows SmartScreen
 
-MEROA 0.3.0 is not code-signed yet. Windows SmartScreen may therefore show a warning when you open the installer.
+MEROA 0.5.0 is not code-signed yet. Windows SmartScreen may therefore show a warning when you open the installer.
 
-If you downloaded MEROA from this repository:
-
-1. select **More info**;
-2. confirm that the file is `MEROA_0.3.0_x64-setup.exe`;
-3. optionally verify its SHA-256 checksum;
-4. select **Run anyway**.
-
-Do not bypass the warning for installers downloaded from unofficial sources.
+Download only from the official release and compare the installer with [the published SHA-256 checksum](release/SHA256SUMS.txt). If it differs, do not run it.
 
 ## Requirements
 
@@ -164,7 +150,9 @@ MEROA does not require an API key or a separate MEROA login.
 
 ## Roadmap
 
-Available in 0.3.0:
+Available in 0.5.0:
+
+- Compact and expanded views, light and dark themes, and guided setup
 
 - Codex 5 Hours, Weekly, Credits, and Reset values
 - automatic and manual refresh

@@ -1,12 +1,10 @@
-# MEROA 0.3.0
+# MEROA 0.5.0
 
-- Build source commit: 55e5cae736451597ae4d94c364fa26e16093a878
-- Build date: 2026-10-26
-- Target: Windows x86_64
-- Distribution artifact: `MEROA_0.3.0_x64-setup.exe`
-- Installer: NSIS
-- SHA-256: `4E86239A3C7A97BC92AA0B13A3451A082C2E5709C7907B7F0246767E83FA65C9`
-- Authenticode: Not signed
-- Validation: 20 frontend/unit tests; 21 native tests; one explicit live GitHub HTTPS metadata test; TypeScript and production frontend build; Windows release build and NSIS bundling; Chromium frontend interaction checks.
-- Default skipped tests: three opt-in native tests; the GitHub HTTPS test was also run separately and passed.
-- Runtime limitation: Windows installer upgrade execution and low-powered hardware performance were not manually verified.
+- Source tag v0.5.0, Windows x64, NSIS (English and Italian)
+- Installer MEROA_0.5.0_x64-setup.exe, 2,527,038 bytes
+- SHA-256 4436356BCCE6794CDC34AFC103ADC149214C227B9DC5A9EFEBFCDADA4506A714
+- Authenticode unsigned
+- 26 frontend tests, 35 standard Rust tests including update discovery from 0.3.0 and 0.4.0, Edge UI checks with fixture data, TypeScript, Vite and Tauri release bundle passed.
+- Microsoft Defender custom scan returned no threats on the installer at build time.
+- The package uses com.meroa.desktop. No in-place installation or manual multi-monitor DPI test was performed.
+- Build with the checked-in lockfiles and scripts/With-PrivateRustPaths.ps1 as described in the [build guide](../docs/RELEASE_CANDIDATE_0.4.0.md). Use the 0.5.0 tag and artifact name above.
