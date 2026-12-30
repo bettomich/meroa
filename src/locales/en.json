@@ -176,5 +176,22 @@
     "connectionSection": "ChatGPT connection",
     "resume": "Open setup",
     "resolve": "Set up connection"
+  },
+  "ui": {
+    "expand": "Expand",
+    "collapse": "Collapse",
+    "theme": "Theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark",
+    "appearance": "Appearance",
+    "syncing": "Syncing",
+    "empty": "Exhausted",
+    "remaining": "Remaining quotas",
+    "licenses": "Licenses and credits",
+    "back": "Back",
+    "manage": "Manage",
+    "now": "Now",
+    "ago": "{minutes} min ago"
   }
 }

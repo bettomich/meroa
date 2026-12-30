@@ -17,8 +17,6 @@ interface QuickMenuProps {
 type MenuItem = { key: string; icon: IconName; action?: "navigate"; disabled?: boolean; separator?: boolean };
 
 const items: MenuItem[] = [
-  { key: "protectUsage", icon: "shield", disabled: true },
-  { key: "alerts", icon: "bell", disabled: true },
   { key: "settings", icon: "settings", action: "navigate", separator: true },
   { key: "about", icon: "info", action: "navigate" },
   { key: "quit", icon: "power", separator: true },

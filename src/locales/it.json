@@ -176,5 +176,22 @@
     "connectionSection": "Collegamento ChatGPT",
     "resume": "Apri configurazione",
     "resolve": "Configura collegamento"
+  },
+  "ui": {
+    "expand": "Espandi",
+    "collapse": "Comprimi",
+    "theme": "Tema",
+    "system": "Sistema",
+    "light": "Chiaro",
+    "dark": "Scuro",
+    "appearance": "Aspetto",
+    "syncing": "Sincronizzazione",
+    "empty": "Esaurita",
+    "remaining": "Quote residue",
+    "licenses": "Licenze e attribuzioni",
+    "back": "Indietro",
+    "manage": "Gestisci",
+    "now": "Ora",
+    "ago": "{minutes} min fa"
   }
 }

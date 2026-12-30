@@ -39,6 +39,7 @@ struct NativeMenus {
 #[derive(Default)]
 struct PopoverState {
     anchor: Mutex<Option<TrayAnchor>>,
+    icon_size: Mutex<Option<TrayIconSize>>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -168,12 +169,22 @@ fn update_tray_anchor(app: &AppHandle, pointer_x: f64, pointer_y: f64, rect: Rec
             top_y: pointer_y - 12.0 * scale_factor,
         }
     };
+    let icon_size = TrayIconSize::for_scale_factor(scale_factor);
+    let changed = app
+        .state::<PopoverState>()
+        .icon_size
+        .lock()
+        .map(|mut last| last.replace(icon_size) != Some(icon_size))
+        .unwrap_or(false);
+    if changed {
+        update_tray_usage(app, &get_usage_state(app.clone()));
+    }
     if let Ok(mut stored_anchor) = app.state::<PopoverState>().anchor.lock() {
         *stored_anchor = Some(anchor);
     }
 }
 
-fn position_popover(app: &AppHandle) -> Option<f64> {
+fn position_popover(app: &AppHandle, requested: Option<(f64, f64)>) -> Option<f64> {
     let window = app.get_webview_window(POPOVER_LABEL)?;
     let anchor = app
         .state::<PopoverState>()
@@ -187,8 +198,16 @@ fn position_popover(app: &AppHandle) -> Option<f64> {
         .flatten()
         .or_else(|| window.current_monitor().ok().flatten())?;
     let scale_factor = monitor.scale_factor();
-    let size = window.outer_size().ok()?;
     let work = monitor.work_area();
+    let limit = (work.size.height as f64 / scale_factor - 32.0)
+        .floor()
+        .max(300.0);
+    let size = if let Some((width, height)) = requested {
+        LogicalSize::new(width, height.min(limit)).to_physical::<u32>(scale_factor)
+    } else {
+        let _ = window.emit("work-height", limit);
+        window.outer_size().ok()?
+    };
     let layout = calculate_popover_layout(
         anchor,
         size.width as f64,
@@ -201,13 +220,53 @@ fn position_popover(app: &AppHandle) -> Option<f64> {
         },
         scale_factor,
     );
-    let _ = window.set_position(PhysicalPosition::new(layout.x.round(), layout.y.round()));
-    let _ = window.emit("popover-pointer", layout.pointer_x);
+    let position = PhysicalPosition::new(layout.x.round() as i32, layout.y.round() as i32);
+    #[cfg(windows)]
+    {
+        #[link(name = "user32")]
+        extern "system" {
+            fn SetWindowPos(
+                hwnd: *mut std::ffi::c_void,
+                after: *mut std::ffi::c_void,
+                x: i32,
+                y: i32,
+                width: i32,
+                height: i32,
+                flags: u32,
+            ) -> i32;
+        }
+        let hwnd = window.hwnd().ok()?;
+        // SAFETY: live Tauri HWND on the window thread. SWP_NOZORDER | SWP_NOACTIVATE
+        // keeps focus and stacking intact during the single move/resize operation.
+        if unsafe {
+            SetWindowPos(
+                hwnd.0,
+                std::ptr::null_mut(),
+                position.x,
+                position.y,
+                size.width as i32,
+                size.height as i32,
+                0x0004 | 0x0010,
+            )
+        } == 0
+        {
+            return None;
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        window.set_size(size).ok()?;
+        window.set_position(position).ok()?;
+    }
+    if requested.is_none() {
+        let _ = window.emit("popover-pointer", layout.pointer_x);
+    }
     Some(layout.pointer_x)
 }
 
 #[tauri::command]
 fn hide_popover(app: AppHandle) -> Result<(), String> {
+    let _ = app.emit("widget-visible", false);
     app.get_webview_window(POPOVER_LABEL)
         .ok_or_else(|| "popover window unavailable".to_string())?
         .hide()
@@ -222,30 +281,13 @@ fn sync_popover_geometry(app: AppHandle, width: f64, height: f64) -> Result<f64,
     let window = app
         .get_webview_window(POPOVER_LABEL)
         .ok_or_else(|| "popover window unavailable".to_string())?;
-    let height = if app
-        .state::<experience::ExperienceStore>()
-        .0
-        .load(Ordering::Acquire)
-    {
-        window
-            .current_monitor()
-            .ok()
-            .flatten()
-            .map(|monitor| {
-                height.min(
-                    (monitor.work_area().size.height as f64 / monitor.scale_factor() - 32.0)
-                        .max(300.0),
-                )
-            })
-            .unwrap_or(height)
-    } else {
-        height
-    };
+    if let Some(pointer) = position_popover(&app, Some((width, height))) {
+        return Ok(pointer);
+    }
     window
-        .set_size(LogicalSize::new(width.round(), height.round()))
+        .set_size(LogicalSize::new(width, height))
         .map_err(|error| error.to_string())?;
-    let fallback = width / 2.0;
-    Ok(position_popover(&app).unwrap_or(fallback))
+    Ok(width / 2.0)
 }
 
 #[tauri::command]
@@ -325,6 +367,7 @@ fn toggle_popover(app: &AppHandle) {
     };
 
     if window.is_visible().unwrap_or(false) {
+        let _ = window.emit("widget-visible", false);
         let _ = window.hide();
         return;
     }
@@ -337,17 +380,10 @@ fn show_popover(app: &AppHandle) {
         return;
     };
 
-    let _ = position_popover(app);
+    let _ = position_popover(app, None);
+    let _ = window.emit("widget-visible", true);
     let _ = window.show();
     let _ = window.set_focus();
-}
-
-fn draw_pixel(buffer: &mut [u8], width: usize, x: i32, y: i32, color: [u8; 4]) {
-    if x < 0 || y < 0 || x >= width as i32 || y >= width as i32 {
-        return;
-    }
-    let index = (y as usize * width + x as usize) * 4;
-    buffer[index..index + 4].copy_from_slice(&color);
 }
 
 const GLYPHS_3X5: [[u8; 15]; 10] = [
@@ -368,6 +404,7 @@ enum TrayIconSize {
     Px16,
     Px20,
     Px24,
+    Px28,
     Px32,
 }
 
@@ -377,6 +414,7 @@ impl TrayIconSize {
             Self::Px16 => 16,
             Self::Px20 => 20,
             Self::Px24 => 24,
+            Self::Px28 => 28,
             Self::Px32 => 32,
         }
     }
@@ -388,6 +426,8 @@ impl TrayIconSize {
             Self::Px20
         } else if scale_factor <= 1.5 {
             Self::Px24
+        } else if scale_factor <= 1.75 {
+            Self::Px28
         } else {
             Self::Px32
         }
@@ -434,37 +474,70 @@ fn stamp_digit(
 }
 
 fn paint_number(buffer: &mut [u8], mask: &[bool], size: usize) {
-    let outline = [0, 0, 0, 245];
-    let white = [255, 255, 255, 255];
-    for (index, is_number) in mask.iter().enumerate() {
-        if !is_number {
-            continue;
+    // A continuous dark field preserves the negative space between strokes
+    // even on pale or translucent taskbars. Leave the outside transparent.
+    let mut bounds = (size, size, 0, 0);
+    for (i, &lit) in mask.iter().enumerate() {
+        if lit {
+            bounds.0 = bounds.0.min(i % size);
+            bounds.1 = bounds.1.min(i / size);
+            bounds.2 = bounds.2.max(i % size);
+            bounds.3 = bounds.3.max(i / size);
         }
-        let x = (index % size) as i32;
-        let y = (index / size) as i32;
-        for offset_y in -1..=1 {
-            for offset_x in -1..=1 {
-                draw_pixel(buffer, size, x + offset_x, y + offset_y, outline);
+    }
+    let left = bounds.0.saturating_sub(1);
+    let top = bounds.1.saturating_sub(1);
+    let right = (bounds.2 + 1).min(size - 1);
+    let bottom = (bounds.3 + 1).min(size - 1);
+    for y in top..=bottom {
+        for x in left..=right {
+            let i = y * size + x;
+            if mask[i] {
+                buffer[4 * i..4 * i + 4].copy_from_slice(&[255; 4]);
+            } else if (x != left && x != right) || (y != top && y != bottom) {
+                buffer[4 * i..4 * i + 4].copy_from_slice(&[20, 20, 20, 250]);
             }
         }
     }
-    for (index, is_number) in mask.iter().enumerate() {
-        if *is_number {
-            draw_pixel(
-                buffer,
-                size,
-                (index % size) as i32,
-                (index / size) as i32,
-                white,
-            );
+}
+
+// A dedicated condensed 100 keeps both counters open on the 16px grid.
+// (one width, zero width, stroke, spacing, height), all integer physical pixels.
+fn stamp_hundred(mask: &mut [bool], size: usize) {
+    let (one, zero, stroke, gap, height): (i32, i32, i32, i32, i32) = match size {
+        16 => (4, 4, 1, 1, 11),
+        20 => (4, 6, 2, 1, 12),
+        24 => (4, 7, 2, 2, 15),
+        28 => (5, 8, 2, 2, 17),
+        _ => (6, 9, 3, 2, 20),
+    };
+    let left = (size as i32 - one - 2 * (gap + zero)) / 2;
+    let top = (size as i32 - height) / 2;
+    for y in 0..height {
+        for x in 0..one {
+            let stem = (one - stroke + 1) / 2;
+            if (x >= stem && x < stem + stroke)
+                || (x < stem && y >= stroke && y < stroke * 2)
+                || y >= height - stroke
+            {
+                set_mask_pixel(mask, size, left + x, top + y);
+            }
+        }
+        for start in [left + one + gap, left + one + 2 * gap + zero] {
+            for x in 0..zero {
+                if x < stroke || x >= zero - stroke || y < stroke || y >= height - stroke {
+                    set_mask_pixel(mask, size, start + x, top + y);
+                }
+            }
         }
     }
 }
 
 fn stamp_single_tray_value(mask: &mut [bool], size: usize, value: u8) {
-    let digits: Vec<u8> = if value == 100 {
-        vec![1, 0, 0]
-    } else if value >= 10 {
+    if value == 100 {
+        return stamp_hundred(mask, size);
+    }
+    let digits = if value >= 10 {
         vec![value / 10, value % 10]
     } else {
         vec![value]
@@ -472,19 +545,17 @@ fn stamp_single_tray_value(mask: &mut [bool], size: usize, value: u8) {
     let (scale_x, scale_y) = match (size, digits.len()) {
         (16, 1) => (3, 3),
         (16, 2) => (2, 2),
-        (16, 3) => (1, 2),
         (20, 1) => (3, 3),
         (20, 2) => (2, 3),
-        (20, 3) => (1, 3),
         (24, 1) => (4, 4),
         (24, 2) => (3, 3),
-        (24, 3) => (2, 3),
+        (28, 1) => (5, 5),
+        (28, 2) => (3, 4),
         (32, 1) => (5, 5),
         (32, 2) => (4, 4),
-        (32, 3) => (3, 4),
         _ => (1, 1),
     };
-    let gap = 1;
+    let gap = if size >= 24 { 2 } else { 1 };
     let total_width = digits.len() as i32 * 3 * scale_x + (digits.len() as i32 - 1) * gap;
     let total_height = 5 * scale_y;
     let origin_x = (size as i32 - total_width) / 2;
@@ -522,7 +593,7 @@ fn render_unavailable_tray_icon(icon_size: TrayIconSize) -> Image<'static> {
     let mut mask = vec![false; size * size];
     let scale = match size {
         16 | 20 => 1,
-        24 => 2,
+        24 | 28 => 2,
         32 => 3,
         _ => 1,
     };
@@ -555,11 +626,11 @@ fn tray_icon_size(app: &AppHandle) -> TrayIconSize {
         .unwrap_or(TrayIconSize::Px16)
 }
 
-fn tray_values(status: &UsageStatus) -> Option<(u8, u8)> {
+fn tray_values(status: &UsageStatus) -> Option<(Option<u8>, Option<u8>)> {
     let data = status.data()?;
     Some((
-        data.weekly.as_ref()?.remaining_percent,
-        data.five_hours.as_ref()?.remaining_percent,
+        data.weekly.as_ref().map(|w| w.remaining_percent),
+        data.five_hours.as_ref().map(|w| w.remaining_percent),
     ))
 }
 
@@ -589,7 +660,13 @@ fn update_tray_usage(app: &AppHandle, status: &UsageStatus) {
     let Some(tray) = app.tray_by_id("meroa-tray") else {
         return;
     };
-    let size = tray_icon_size(app);
+    let size = app
+        .state::<PopoverState>()
+        .icon_size
+        .lock()
+        .ok()
+        .and_then(|size| *size)
+        .unwrap_or_else(|| tray_icon_size(app));
     if let (Some(data), Some((weekly, five_hours))) = (status.data(), tray_values(status)) {
         let mode = app
             .state::<UsageStore>()
@@ -597,16 +674,20 @@ fn update_tray_usage(app: &AppHandle, status: &UsageStatus) {
             .lock()
             .map(|value| *value)
             .unwrap_or(TrayMode::Auto);
-        let Some(value) = tray_value(data, mode) else {
-            return;
-        };
+        let value = tray_value(data, mode);
+        let format =
+            |quota: Option<u8>| quota.map(|v| format!("{v}%")).unwrap_or_else(|| "—".into());
         let mut tooltip = experience::text(lang, "tray.usage")
-            .replace("{fiveHours}", &five_hours.to_string())
-            .replace("{weekly}", &weekly.to_string());
+            .replace("{fiveHours}%", &format(five_hours))
+            .replace("{weekly}%", &format(weekly));
         if matches!(status, UsageStatus::Stale { .. }) {
             tooltip.push_str(&format!("\n{}", experience::text(lang, "state.stale")));
         }
-        let _ = tray.set_icon(Some(render_tray_icon(value, size)));
+        let _ = tray.set_icon(Some(
+            value
+                .map(|value| render_tray_icon(value, size))
+                .unwrap_or_else(|| render_unavailable_tray_icon(size)),
+        ));
         let _ = tray.set_tooltip(Some(tooltip));
     } else {
         let _ = tray.set_icon(Some(render_unavailable_tray_icon(size)));
@@ -680,6 +761,7 @@ fn refresh_usage_now(app: &AppHandle) -> UsageStatus {
             });
     }
 
+    let _ = app.emit("usage-sync", true);
     let previous = store
         .current
         .lock()
@@ -690,6 +772,7 @@ fn refresh_usage_now(app: &AppHandle) -> UsageStatus {
         Err(error) => failed_usage_status(previous, error),
     };
     store.refresh_in_progress.store(false, Ordering::Release);
+    let _ = app.emit("usage-sync", false);
     reset_auto_refresh(&store);
     publish_usage_status(app, status.clone());
     status
@@ -833,17 +916,46 @@ pub fn run() {
                 let window_for_events = window.clone();
                 window.on_window_event(move |event| match event {
                     WindowEvent::Focused(false) => {
-                        if !window_for_events
-                            .app_handle()
-                            .state::<experience::ExperienceStore>()
-                            .0
-                            .load(Ordering::Acquire)
-                        {
-                            let _ = window_for_events.hide();
-                        }
+                        // WebView2 can briefly move keyboard focus to a child HWND
+                        // while replacing controls. Only dismiss on actual deactivation.
+                        let widget = window_for_events.clone();
+                        tauri::async_runtime::spawn(async move {
+                            tokio::time::sleep(Duration::from_millis(80)).await;
+                            let handle = widget.app_handle().clone();
+                            let _ = handle.run_on_main_thread(move || {
+                                if widget
+                                    .app_handle()
+                                    .state::<experience::ExperienceStore>()
+                                    .0
+                                    .load(Ordering::Acquire)
+                                    || !widget.is_visible().unwrap_or(false)
+                                {
+                                    return;
+                                }
+                                #[cfg(windows)]
+                                {
+                                    #[link(name = "user32")]
+                                    extern "system" {
+                                        fn GetForegroundWindow() -> *mut std::ffi::c_void;
+                                    }
+                                    // SAFETY: no parameters or ownership transfer, compare only.
+                                    let foreground = unsafe { GetForegroundWindow() };
+                                    if widget.hwnd().is_ok_and(|hwnd| hwnd.0 == foreground) {
+                                        return;
+                                    }
+                                }
+                                #[cfg(not(windows))]
+                                if widget.is_focused().unwrap_or(true) {
+                                    return;
+                                }
+                                let _ = widget.emit("widget-visible", false);
+                                let _ = widget.hide();
+                            });
+                        });
                     }
                     WindowEvent::CloseRequested { api, .. } => {
                         api.prevent_close();
+                        let _ = window_for_events.emit("widget-visible", false);
                         let _ = window_for_events.hide();
                     }
                     _ => {}
@@ -879,9 +991,10 @@ mod tests {
             TrayIconSize::Px16,
             TrayIconSize::Px20,
             TrayIconSize::Px24,
+            TrayIconSize::Px28,
             TrayIconSize::Px32,
         ] {
-            for value in [0, 2, 35, 74, 87, 100] {
+            for value in 0..=100 {
                 let raster = render_tray_raster(value, size);
                 assert_eq!(raster.rgba.len(), size.pixels() * size.pixels() * 4);
                 let (pixels, remainder) = raster.rgba.as_chunks::<4>();
@@ -893,10 +1006,25 @@ mod tests {
     }
 
     #[test]
+    fn hundred_has_three_separate_glyphs_at_all_scales() {
+        for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+            let raster = render_tray_raster(100, TrayIconSize::for_scale_factor(scale));
+            let ink =
+                |x: usize| (0..raster.size).any(|y| raster.rgba[(y * raster.size + x) * 4] == 255);
+            let starts = (0..raster.size)
+                .filter(|&x| ink(x) && (x == 0 || !ink(x - 1)))
+                .count();
+            assert_eq!(starts, 3);
+            assert!(!ink(0) && !ink(raster.size - 1));
+        }
+    }
+
+    #[test]
     fn tray_size_tracks_windows_dpi_scale() {
         assert_eq!(TrayIconSize::for_scale_factor(1.0), TrayIconSize::Px16);
         assert_eq!(TrayIconSize::for_scale_factor(1.25), TrayIconSize::Px20);
         assert_eq!(TrayIconSize::for_scale_factor(1.5), TrayIconSize::Px24);
+        assert_eq!(TrayIconSize::for_scale_factor(1.75), TrayIconSize::Px28);
         assert_eq!(TrayIconSize::for_scale_factor(2.0), TrayIconSize::Px32);
     }
 
@@ -925,12 +1053,42 @@ mod tests {
                 fetched_at: 123,
             },
         };
-        assert_eq!(tray_values(&status), Some((35, 87)));
+        assert_eq!(tray_values(&status), Some((Some(35), Some(87))));
         let data = status.data().unwrap();
         assert_eq!(tray_value(data, TrayMode::Auto), Some(23));
         assert_eq!(tray_value(data, TrayMode::FiveHours), Some(87));
         assert_eq!(tray_value(data, TrayMode::Weekly), Some(35));
         assert_eq!(tray_values(&UsageStatus::Loading), None);
+        for weekly in [true, false] {
+            let mut single = data.clone();
+            if weekly {
+                single.five_hours = None;
+            } else {
+                single.weekly = None;
+            }
+            let remaining = if weekly { 35 } else { 87 };
+            single.limiting_window.remaining_percent = remaining;
+            assert_eq!(tray_value(&single, TrayMode::Auto), Some(remaining));
+            assert_eq!(
+                tray_value(
+                    &single,
+                    if weekly {
+                        TrayMode::FiveHours
+                    } else {
+                        TrayMode::Weekly
+                    }
+                ),
+                None
+            );
+            assert_eq!(
+                tray_values(&UsageStatus::Available { data: single }),
+                Some(if weekly {
+                    (Some(35), None)
+                } else {
+                    (None, Some(87))
+                })
+            );
+        }
     }
 
     #[test]
@@ -973,24 +1131,25 @@ mod tests {
     #[test]
     #[ignore = "manual visual QA artifact"]
     fn export_tray_preview_matrix() {
-        const SCALE: usize = 3;
+        const SCALE: usize = 1;
         const CELL_ICON_SIZE: usize = 32 * SCALE;
-        const CELL_GAP: usize = 16;
+        const CELL_GAP: usize = 8;
         const CELL_WIDTH: usize = CELL_ICON_SIZE * 2 + CELL_GAP;
         const CELL_HEIGHT: usize = CELL_ICON_SIZE + CELL_GAP;
-        let values = [0, 2, 35, 74, 87, 100];
+        let values = 0u8..=100;
         let sizes = [
             TrayIconSize::Px16,
             TrayIconSize::Px20,
             TrayIconSize::Px24,
+            TrayIconSize::Px28,
             TrayIconSize::Px32,
         ];
-        let width = CELL_WIDTH * values.len();
-        let height = CELL_HEIGHT * sizes.len();
+        let width = CELL_WIDTH * sizes.len();
+        let height = CELL_HEIGHT * values.len();
         let mut rgb = vec![28_u8; width * height * 3];
 
-        for (row, size) in sizes.into_iter().enumerate() {
-            for (column, value) in values.into_iter().enumerate() {
+        for (row, value) in values.enumerate() {
+            for (column, size) in sizes.into_iter().enumerate() {
                 let raster = render_tray_raster(value, size);
                 let icon_extent = raster.size * SCALE;
                 let top = row * CELL_HEIGHT + (CELL_ICON_SIZE - icon_extent) / 2;
@@ -1056,7 +1215,7 @@ mod tests {
 
     #[test]
     fn popover_layout_tracks_anchor_across_supported_dpi_scales() {
-        for scale in [1.0, 1.25, 1.5, 2.0] {
+        for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
             let width = 388.0 * scale;
             let height = 592.0 * scale;
             let anchor = TrayAnchor {

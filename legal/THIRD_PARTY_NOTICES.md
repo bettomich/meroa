@@ -259,3 +259,7 @@ License expressions below were read from the exact installed npm package metadat
 ## Distributed fonts
 
 `assets/fonts/SpaceGrotesk-Variable.ttf` and `assets/fonts/Doto-Variable.ttf` are both emitted in the production frontend output. They are the only bundled font binaries. Their copyright notices and complete SIL Open Font License 1.1 texts are preserved in [FONT_LICENSES.md](FONT_LICENSES.md), `assets/fonts/SpaceGrotesk-OFL.txt`, and `assets/fonts/Doto-OFL.txt`.
+
+## Phase 01 provider marks
+
+The unmodified black and white OpenAI Blossom SVGs in `assets/OAI_OpenAI-Blossom_*.svg` identify the supported provider. OpenAI owns the artwork and trademarks. Use is subject to the [OpenAI brand guidelines and trademark usage terms](https://openai.com/brand/). MEROA is independent and is not sponsored or endorsed by OpenAI.

@@ -148,7 +148,7 @@ test("secondary navigation stays inside the popover and settings/about are front
     readFile(new URL("src/locales/it.json", root), "utf8"),
   ]);
   assert.match(app, /useState<"home" \| "settings" \| "about">/);
-  assert.match(app, /onClick=\{\(\) => setView\("home"\)\}/);
+  assert.match(app, /onClick=\{\(\) => setView\(view === "about" && fromSettings \? "settings" : "home"\)\}/);
   assert.match(app, /page\.settings\.general/);
   assert.match(app, /page\.about\.localFirst/);
   assert.match(menu, /handleQuickMenuAction/);
@@ -191,7 +191,7 @@ test("single-instance uses the existing show and positioning path without tray p
   assert.match(backend, /tauri_plugin_single_instance::init\(\|app, _argv, _cwd\| \{\s*show_popover\(app\);/);
   assert.ok(backend.indexOf("tauri_plugin_single_instance::init") < backend.indexOf("tauri_plugin_autostart::init"));
   assert.match(backend, /fn show_popover\(app: &AppHandle\)/);
-  assert.match(backend, /let _ = position_popover\(app\);/);
+  assert.match(backend, /let _ = position_popover\(app, None\);/);
   assert.match(backend, /fn toggle_popover[\s\S]*?show_popover\(app\);/);
   assert.doesNotMatch(backend, /NIF_GUID|NOTIFYICON_VERSION_4|Shell_NotifyIconW|vendor\/tray-icon/);
 });
